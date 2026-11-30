@@ -8,14 +8,15 @@ import { useMarca } from '@/components/MarcaContexto';
 
 // Página de texto legal (términos, privacidad). El responsable y el correo de contacto se cargan en /admin.
 export function useDatosLegales() {
-  const [d, setD] = useState({ responsable: `${marcaApp.nombre}`, email: '' });
+  const marcaApp = useMarca();
+  const [d, setD] = useState({ responsable: marcaApp.nombre, email: '' });
   useEffect(() => {
     supabase
       .from('configuracion')
       .select('*')
       .eq('id', 1)
       .maybeSingle()
-      .then(({ data }) => setD({ responsable: data?.legal_responsable || `${marcaApp.nombre}`, email: data?.contacto_email || '' }));
+      .then(({ data }) => setD({ responsable: data?.legal_responsable || marcaApp.nombre, email: data?.contacto_email || '' }));
   }, []);
   return d;
 }
