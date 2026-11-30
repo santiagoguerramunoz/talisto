@@ -8,6 +8,7 @@ import SelectorUbicacion from '@/components/SelectorUbicacion';
 import { supabase } from '@/lib/supabase';
 import { DEPARTAMENTOS, mensajeError } from '@/lib/util';
 import { rubrosConTecnicos, FRANJAS, MENSAJE_FALTA_SQL, PREFERENCIAS, irAPagar, pesos, sinMatch, subirArchivos } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 const hoyISO = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Montevideo' });
 const masDias = (iso, n) => {
@@ -27,6 +28,7 @@ export default function NuevaSolicitudPagina() {
 
 // El cliente cuenta qué necesita; TaListo! busca profesionales del rubro en su zona
 function NuevaSolicitud() {
+  const marcaApp = useMarca();
   const router = useRouter();
   const params = useSearchParams();
   const { cargando } = useSesionCliente();
@@ -319,8 +321,8 @@ function NuevaSolicitud() {
           <p className="text-center text-xs text-tinta-400">
             {modo === 'primero' && !dirigida
               ? adelantado
-                ? 'Pagás con Mercado Pago (tarjeta o saldo). TaListo! retiene el pago hasta que confirmás la visita; si nadie toma tu pedido a tiempo o lo cancelás antes, te lo devolvemos.'
-                : `Publicar es gratis. Si un técnico lo toma pagás ${precioPrimero !== null && precioPrimero !== undefined ? pesos(precioPrimero) : 'la visita'}; si la visita sale más cara, te manda su cotización y vos decidís. Pagás con Mercado Pago y TaListo! retiene el pago hasta que confirmás la visita.`
+                ? `Pagás con Mercado Pago (tarjeta o saldo). ${marcaApp.nombre} retiene el pago hasta que confirmás la visita; si nadie toma tu pedido a tiempo o lo cancelás antes, te lo devolvemos.`
+                : `Publicar es gratis. Si un técnico lo toma pagás ${precioPrimero !== null && precioPrimero !== undefined ? pesos(precioPrimero) : 'la visita'}; si la visita sale más cara, te manda su cotización y vos decidís. Pagás con Mercado Pago y ${marcaApp.nombre} retiene el pago hasta que confirmás la visita.`
               : `Publicar es gratis. Pagás la visita ${
                   f.urgente && urgencia
                     ? `(${pesos(urgencia.precio)}, urgencia) `

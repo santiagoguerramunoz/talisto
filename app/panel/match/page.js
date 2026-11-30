@@ -10,6 +10,7 @@ import { usePanel } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
 import { DEPARTAMENTOS, mensajeError } from '@/lib/util';
 import { DetallePuntos, Estado, Estrellas, MENSAJE_FALTA_SQL, PREFERENCIAS, ResumenCalificacion, notaTexto, diaLargo, fecha, hora, mayus, pesos, sinMatch } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 const PESTANAS = [
   ['solicitudes', 'Solicitudes'],
@@ -29,6 +30,7 @@ export default function MatchPagina() {
 }
 
 function Match() {
+  const marcaApp = useMarca();
   const router = useRouter();
   const params = useSearchParams();
   const { profesional, yo } = usePanel();
@@ -101,7 +103,7 @@ function Match() {
                 <Icon name="match" className="h-5 w-5 shrink-0 text-menta-300" />
                 <span className="min-w-0 flex-1 text-sm">
                   <b className="block">Activá Match para recibir clientes nuevos</b>
-                  <span className="text-tinta-300">Elegí tus rubros y zonas. Cada visita técnica te deja {pesos(datos.config.neto_visita)} y la cobra TaListo! por vos.</span>
+                  <span className="text-tinta-300">Elegí tus rubros y zonas. Cada visita técnica te deja {pesos(datos.config.neto_visita)} y la cobra {marcaApp.nombre} por vos.</span>
                 </span>
                 <Icon name="der" className="h-4 w-4 text-tinta-400" />
               </button>
@@ -153,6 +155,7 @@ function Solicitudes({ datos, onCambio }) {
 }
 
 function TarjetaSolicitud({ x, neto, onCambio }) {
+  const marcaApp = useMarca();
   const s = x.solicitud;
   const [modo, setModo] = useState(null); // 'aceptar' | 'rechazar'
   const [texto, setTexto] = useState('');
@@ -218,7 +221,7 @@ function TarjetaSolicitud({ x, neto, onCambio }) {
             <label className="block">
               <span className="etiqueta">Tu precio por la visita (opcional)</span>
               <input type="number" inputMode="numeric" min="0" className="campo" value={precio} onChange={(e) => setPrecio(e.target.value)} placeholder={`Si lo dejás vacío: ${pesos(neto)}`} />
-              <span className="mt-1 block text-[11px] text-tinta-500">Es lo que recibís vos. El cliente ve tu precio más la tarifa de TaListo!.</span>
+              <span className="mt-1 block text-[11px] text-tinta-500">Es lo que recibís vos. El cliente ve tu precio más la tarifa de {marcaApp.nombre}.</span>
             </label>
           )}
           <div className="flex gap-2">
@@ -254,6 +257,7 @@ function Visitas({ datos, onCambio }) {
 }
 
 function TarjetaVisita({ o, config, onCambio }) {
+  const marcaApp = useMarca();
   const s = o.solicitud;
   const [modo, setModo] = useState(null); // 'realizada' | 'cancelar' | 'reclamo'
   const [texto, setTexto] = useState('');
@@ -312,7 +316,7 @@ function TarjetaVisita({ o, config, onCambio }) {
         {s.archivos?.length > 0 && <div className="mt-2"><ArchivosMatch rutas={s.archivos} tam="h-16 w-16" /></div>}
       </details>
       <p className="mt-2 text-xs text-tinta-400">
-        Te queda {pesos(o.neto_profesional)} (el cliente pagó {pesos(o.importe)}, con {pesos(Number(o.importe) - Number(o.neto_profesional))} de TaListo!
+        Te queda {pesos(o.neto_profesional)} (el cliente pagó {pesos(o.importe)}, con {pesos(Number(o.importe) - Number(o.neto_profesional))} de {marcaApp.nombre}
         {Number(config.mp_costo_profesional_pct) > 0 ? ` − tu parte del costo de Mercado Pago (${Number(config.mp_costo_profesional_pct).toLocaleString('es-UY')} %)` : ''}).
       </p>
       {o.estado === 'pendiente_confirmacion' && (
@@ -331,7 +335,7 @@ function TarjetaVisita({ o, config, onCambio }) {
           ) : (
             <button type="button" className="chip mt-2 text-xs" onClick={() => setModo('reclamo')}>Responder</button>
           )}
-          <p className="mt-1 text-[11px] text-tinta-400">TaListo! revisa el reclamo y decide. Mientras tanto el pago queda retenido.</p>
+          <p className="mt-1 text-[11px] text-tinta-400">{marcaApp.nombre} revisa el reclamo y decide. Mientras tanto el pago queda retenido.</p>
         </div>
       )}
       <Aviso texto={aviso.error || aviso.ok} error={!!aviso.error} />
@@ -388,6 +392,7 @@ function TarjetaVisita({ o, config, onCambio }) {
 
 // "El cliente sigue por fuera de TaListo!": queda registrado, sin comisión ni garantía
 function BotonExterna({ solicitud, onHecho }) {
+  const marcaApp = useMarca();
   const [seguro, setSeguro] = useState(false);
   const [error, setError] = useState('');
   async function marcar() {
@@ -398,14 +403,14 @@ function BotonExterna({ solicitud, onHecho }) {
   if (!seguro) {
     return (
       <button type="button" className="chip text-xs" onClick={() => setSeguro(true)}>
-        El cliente sigue por fuera de TaListo!
+        El cliente sigue por fuera de {marcaApp.nombre}
       </button>
     );
   }
   return (
     <div className="w-full rounded-xl bg-navy-850 p-3 text-xs text-tinta-300">
       <p>
-        El trabajo se arregla directo con el cliente: TaListo! no cobra comisión, no administra el presupuesto ni el pago y <b>no hay garantía TaListo!</b>. Solo queda registrada la visita.
+        El trabajo se arregla directo con el cliente: {marcaApp.nombre} no cobra comisión, no administra el presupuesto ni el pago y <b>no hay garantía {marcaApp.nombre}</b>. Solo queda registrada la visita.
       </p>
       {error && <p className="mt-1 text-red-300">{error}</p>}
       <div className="mt-2 flex gap-2">
@@ -418,6 +423,7 @@ function BotonExterna({ solicitud, onHecho }) {
 
 // ---------------------------------------------------------------- cobros
 function Cobros({ datos, esDueno, onIrPerfil }) {
+  const marcaApp = useMarca();
   const c = datos.cobros;
   const cfg = datos.config;
   return (
@@ -426,14 +432,14 @@ function Cobros({ datos, esDueno, onIrPerfil }) {
         <Cifra titulo="Para liquidar" valor={pesos(c.pendiente)} pie={`se transfiere a los ${cfg.liquidacion_dias} días`} bueno />
         <Cifra titulo="Retenido" valor={pesos(c.retenido)} pie="visitas sin confirmar" />
         <Cifra titulo="Cobrado por Match" valor={pesos(c.cobrado)} pie="transferido a tu cuenta" />
-        <Cifra titulo="Descontado por TaListo!" valor={pesos(Number(c.retenciones) + Number(c.costo_mp))} pie={`${pesos(c.retenciones)} retención · ${pesos(c.costo_mp)} Mercado Pago`} />
+        <Cifra titulo={`Descontado por ${marcaApp.nombre}`} valor={pesos(Number(c.retenciones) + Number(c.costo_mp))} pie={`${pesos(c.retenciones)} retención · ${pesos(c.costo_mp)} Mercado Pago`} />
       </section>
       {Number(c.penalizaciones) > 0 && (
         <p className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-100">Penalizaciones a descontar en la próxima liquidación: {pesos(c.penalizaciones)}.</p>
       )}
       {!datos.perfil.tiene_cobro && (
         <button type="button" onClick={onIrPerfil} className="w-full rounded-xl bg-amber-400/10 p-3 text-left text-sm text-amber-100">
-          {esDueno ? 'Cargá tu cuenta bancaria para que TaListo! te transfiera lo cobrado. Tocá acá.' : 'La cuenta principal todavía no cargó la cuenta bancaria para las transferencias.'}
+          {esDueno ? `Cargá tu cuenta bancaria para que ${marcaApp.nombre} te transfiera lo cobrado. Tocá acá.` : 'La cuenta principal todavía no cargó la cuenta bancaria para las transferencias.'}
         </button>
       )}
       <section className="tarjeta p-4 text-sm">
@@ -441,9 +447,9 @@ function Cobros({ datos, esDueno, onIrPerfil }) {
         <ul className="mt-2 space-y-1 text-tinta-300">
           <li className="flex justify-between"><span>El cliente paga</span><b className="text-tinta-100">{pesos(cfg.precio_visita)}</b></li>
           {Number(cfg.ret_profesional) > 0 ? (
-            <li className="flex justify-between"><span>Retención TaListo! al profesional</span><b>− {pesos(cfg.ret_profesional)}</b></li>
+            <li className="flex justify-between"><span>Retención {marcaApp.nombre} al profesional</span><b>− {pesos(cfg.ret_profesional)}</b></li>
           ) : (
-            <li className="flex justify-between"><span>Tarifa de TaListo! (la paga el cliente)</span><b>{pesos(Number(cfg.precio_visita) - Number(cfg.neto_visita))}</b></li>
+            <li className="flex justify-between"><span>Tarifa de {marcaApp.nombre} (la paga el cliente)</span><b>{pesos(Number(cfg.precio_visita) - Number(cfg.neto_visita))}</b></li>
           )}
           <li className="flex justify-between"><span>Te queda</span><b className="text-menta-300">{pesos(cfg.neto_visita)}</b></li>
           {cfg.precio_urgencia !== undefined && (
@@ -453,7 +459,7 @@ function Cobros({ datos, esDueno, onIrPerfil }) {
             </li>
           )}
           {Number(cfg.mp_costo_profesional_pct) > 0 && (
-            <li className="text-xs text-tinta-400">De lo que cobra Mercado Pago por el pago, el {Number(cfg.mp_costo_profesional_pct).toLocaleString('es-UY')} % se descuenta de tu parte y el resto lo pone TaListo!.</li>
+            <li className="text-xs text-tinta-400">De lo que cobra Mercado Pago por el pago, el {Number(cfg.mp_costo_profesional_pct).toLocaleString('es-UY')} % se descuenta de tu parte y el resto lo pone {marcaApp.nombre}.</li>
           )}
         </ul>
       </section>
@@ -483,7 +489,7 @@ function Cobros({ datos, esDueno, onIrPerfil }) {
       </section>
       {c.liquidaciones?.length > 0 && (
         <section>
-          <h2 className="titulo-seccion mb-2">Transferencias de TaListo!</h2>
+          <h2 className="titulo-seccion mb-2">Transferencias de {marcaApp.nombre}</h2>
           <ul className="divide-y divide-navy-800 rounded-2xl border border-navy-800 bg-navy-900">
             {c.liquidaciones.map((l) => (
               <li key={l.numero} className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm">
@@ -513,13 +519,14 @@ function Cifra({ titulo, valor, pie, bueno }) {
 
 // ---------------------------------------------------------------- calificaciones
 function Calificaciones({ datos, onCambio }) {
+  const marcaApp = useMarca();
   const cal = datos.perfil.calificacion;
   const lista = datos.calificaciones || [];
   return (
     <>
       <ResumenCalificacion
         cal={cal}
-        nota={`${cal?.cantidad || 0} calificaciones verificadas (solo califica quien pagó por TaListo!). Al dar el visto bueno el cliente califica de 0 a 10 tu puntualidad, velocidad y desempeño; tu puntaje es el promedio de las últimas 10, así un mal día se supera rápido.`}
+        nota={`${cal?.cantidad || 0} calificaciones verificadas (solo califica quien pagó por ${marcaApp.nombre}). Al dar el visto bueno el cliente califica de 0 a 10 tu puntualidad, velocidad y desempeño; tu puntaje es el promedio de las últimas 10, así un mal día se supera rápido.`}
       />
       {cal?.sostenido !== null && cal?.sostenido !== undefined && (
         <section className="tarjeta flex items-center gap-3 p-4">
@@ -582,6 +589,7 @@ function Calificacion({ k, onCambio }) {
 
 // ---------------------------------------------------------------- perfil
 function PerfilMatch({ cuenta, perfil, config, esDueno, onGuardado }) {
+  const marcaApp = useMarca();
   const [rubros, setRubros] = useState([]);
   const [f, setF] = useState(() => ({
     disponible: !!perfil.disponible,
@@ -672,7 +680,7 @@ function PerfilMatch({ cuenta, perfil, config, esDueno, onGuardado }) {
           </p>
         )}
         {config.solo_verificados && !perfil.verificado && (
-          <p className="rounded-xl bg-amber-400/10 p-3 text-xs text-amber-100">Por ahora TaListo! solo envía solicitudes a cuentas verificadas. Te avisamos cuando te verifiquemos.</p>
+          <p className="rounded-xl bg-amber-400/10 p-3 text-xs text-amber-100">Por ahora {marcaApp.nombre} solo envía solicitudes a cuentas verificadas. Te avisamos cuando te verifiquemos.</p>
         )}
       </section>
 
@@ -680,7 +688,7 @@ function PerfilMatch({ cuenta, perfil, config, esDueno, onGuardado }) {
         <h2 className="font-bold">Cómo cobrás</h2>
         {esDueno ? (
           <>
-            <p className="text-xs text-tinta-400">TaListo! te paga lo cobrado por Match por transferencia o por giro de Abitab. Solo lo ven vos y el administrador.</p>
+            <p className="text-xs text-tinta-400">{marcaApp.nombre} te paga lo cobrado por Match por transferencia o por giro de Abitab. Solo lo ven vos y el administrador.</p>
             <div className="flex gap-2">
               {[['banco', 'Cuenta bancaria'], ['abitab', 'Giro por Abitab']].map(([v, t]) => (
                 <button key={v} type="button" onClick={() => setF({ ...f, cobro: { ...f.cobro, metodo: v } })} className={`chip flex-1 justify-center ${f.cobro.metodo === v ? 'chip-activo' : ''}`}>{t}</button>
@@ -718,7 +726,7 @@ function PerfilMatch({ cuenta, perfil, config, esDueno, onGuardado }) {
           {config.precio_urgencia !== undefined && (
             <p className="mt-1">Urgencia o fuera de horario: el cliente paga {pesos(config.precio_urgencia)} y te quedan {pesos(config.neto_urgencia)}.</p>
           )}
-          <p className="mt-1">Los precios y comisiones los fija TaListo!; no se pueden cambiar desde la cuenta.</p>
+          <p className="mt-1">Los precios y comisiones los fija {marcaApp.nombre}; no se pueden cambiar desde la cuenta.</p>
         </div>
       </section>
 

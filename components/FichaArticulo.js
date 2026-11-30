@@ -11,6 +11,7 @@ import { fechaUY } from '@/lib/presupuestos';
 import { mensajeError } from '@/lib/util';
 import { dinero } from '@/lib/precios';
 import { MENSAJE_FALTA_SQL, haceDias, pct, pesos, sinInteligencia, unidadTexto } from '@/lib/compras';
+import { useMarca } from '@/components/MarcaContexto';
 
 const ORIGEN = { comprobante: 'Comprobante', orden_compra: 'Orden de compra', manual: 'Manual', compra: 'Compra', lista: 'Lista de precios' };
 
@@ -47,6 +48,7 @@ export function Respaldo({ fila }) {
  * y "es el mismo producto" para unir equivalentes.
  */
 export default function FichaArticulo({ articuloId, cuenta, onCerrar, onCambio }) {
+  const marcaApp = useMarca();
   const { profesional, yo, empresa, permisos } = usePanel();
   const puedeEditar = !empresa || yo?.id === profesional?.id || (permisos || []).some((p) => p === 'compras' || p === 'stock');
   const [datos, setDatos] = useState(null);
@@ -252,7 +254,7 @@ export default function FichaArticulo({ articuloId, cuenta, onCerrar, onCambio }
             <section className="rounded-2xl bg-navy-850 p-3.5">
               <h3 className="titulo-seccion">¿Es el mismo producto?</h3>
               <p className="mt-1 text-xs text-tinta-400">
-                TaListo! compara solo lo que es igual (misma descripción, medida y unidad). Si otro artículo es el mismo producto con otro nombre o en otra presentación, unilos.
+                {marcaApp.nombre} compara solo lo que es igual (misma descripción, medida y unidad). Si otro artículo es el mismo producto con otro nombre o en otra presentación, unilos.
               </p>
               {datos.equivalentes?.length > 0 && (
                 <ul className="mt-2 space-y-1.5">

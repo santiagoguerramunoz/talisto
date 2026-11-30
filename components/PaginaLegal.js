@@ -4,32 +4,35 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Logo from '@/components/Logo';
 import { supabase } from '@/lib/supabase';
+import { useMarca } from '@/components/MarcaContexto';
 
 // Página de texto legal (términos, privacidad). El responsable y el correo de contacto se cargan en /admin.
 export function useDatosLegales() {
-  const [d, setD] = useState({ responsable: 'TaListo!', email: '' });
+  const [d, setD] = useState({ responsable: `${marcaApp.nombre}`, email: '' });
   useEffect(() => {
     supabase
       .from('configuracion')
       .select('*')
       .eq('id', 1)
       .maybeSingle()
-      .then(({ data }) => setD({ responsable: data?.legal_responsable || 'TaListo!', email: data?.contacto_email || '' }));
+      .then(({ data }) => setD({ responsable: data?.legal_responsable || `${marcaApp.nombre}`, email: data?.contacto_email || '' }));
   }, []);
   return d;
 }
 
 export function Contacto({ email }) {
+  const marcaApp = useMarca();
   return email ? (
     <>
       escribiendo a <b className="select-all text-tinta-100">{email}</b>
     </>
   ) : (
-    <>escribiendo al correo de contacto de TaListo!</>
+    <>escribiendo al correo de contacto de {marcaApp.nombre}</>
   );
 }
 
 export default function PaginaLegal({ titulo, actualizado, secciones, otro }) {
+  const marcaApp = useMarca();
   return (
     <main className="mx-auto max-w-2xl px-5 py-8">
       <Link href="/" className="mb-8 inline-block">
@@ -48,7 +51,7 @@ export default function PaginaLegal({ titulo, actualizado, secciones, otro }) {
         ))}
       </div>
       <p className="mt-10 border-t border-navy-800 pt-4 text-xs text-tinta-400">
-        {otro} · <Link href="/" className="underline">Volver a TaListo!</Link>
+        {otro} · <Link href="/" className="underline">Volver a {marcaApp.nombre}</Link>
       </p>
     </main>
   );

@@ -10,8 +10,10 @@ import ClavesAvisos from '@/components/ClavesAvisos';
 import { NOMBRE_PLAN } from '@/lib/planes';
 import { supabase } from '@/lib/supabase';
 import { mensajeError, monto } from '@/lib/util';
+import { useMarca } from '@/components/MarcaContexto';
 
 export default function Admin() {
+  const marcaApp = useMarca();
   const router = useRouter();
   const [perfil, setPerfil] = useState(null);
   const [config, setConfig] = useState(null);
@@ -147,7 +149,7 @@ export default function Admin() {
       <h1 className="mt-6 flex items-center gap-2 text-2xl font-extrabold"><Icon name="escudo" className="h-6 w-6 text-menta-400" /> Administración</h1>
 
       <section className="mt-6">
-        <h2 className="titulo-seccion mb-2">TaListo! Match</h2>
+        <h2 className="titulo-seccion mb-2">{marcaApp.nombre} Match</h2>
         <Link href="/admin/match" className="tarjeta flex items-center gap-3 p-4 hover:border-navy-600">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-menta-500/15 text-menta-300"><Icon name="match" /></span>
           <span className="min-w-0 flex-1">
@@ -250,7 +252,7 @@ export default function Admin() {
       </section>
 
       <section className="mt-8">
-        <h2 className="titulo-seccion mb-2">Proveedores de TaListo!</h2>
+        <h2 className="titulo-seccion mb-2">Proveedores de {marcaApp.nombre}</h2>
         <Link href="/panel/finanzas/compras?ver=proveedores" className="tarjeta flex items-center gap-3 p-4 hover:bg-navy-850">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-marca-naranja/15 text-marca-naranja">
             <Icon name="caja" />

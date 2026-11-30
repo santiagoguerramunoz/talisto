@@ -1,5 +1,6 @@
 import { aplicarPagoMatch, aplicarSuscripcion, firmaValida, mp, mpConfigurado, origenDe } from '@/lib/servidor';
 import { enviarPendientes } from '@/lib/whatsappServidor';
+import { marcaDeRequest } from '@/lib/marca';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +36,6 @@ export async function POST(request) {
   return Response.json({ ok: true });
 }
 
-export function GET() {
-  return Response.json({ ok: true, servicio: 'webhook Mercado Pago de TaListo!' });
+export function GET(request) {
+  return Response.json({ ok: true, servicio: `webhook Mercado Pago de ${marcaDeRequest(request).nombre}` });
 }

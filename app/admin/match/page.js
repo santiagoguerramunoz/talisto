@@ -9,6 +9,7 @@ import ArchivosMatch from '@/components/ArchivosMatch';
 import { supabase } from '@/lib/supabase';
 import { mensajeError } from '@/lib/util';
 import { Estado, MENSAJE_FALTA_SQL, devolver, fecha, fechaHora, pesos, sinMatch } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 const PESTANAS = [
   ['operaciones', 'Operaciones'],
@@ -30,6 +31,7 @@ export default function AdminMatchPagina() {
 }
 
 function AdminMatch() {
+  const marcaApp = useMarca();
   const router = useRouter();
   const params = useSearchParams();
   const [listo, setListo] = useState(false);
@@ -59,7 +61,7 @@ function AdminMatch() {
         <Link href="/admin" className="rounded-full p-1.5 text-tinta-300 hover:bg-navy-800" aria-label="Volver a Administración"><Icon name="izq" /></Link>
         <Logo />
       </header>
-      <h1 className="mt-2 text-2xl font-extrabold">TaListo! Match · Configuración comercial</h1>
+      <h1 className="mt-2 text-2xl font-extrabold">{marcaApp.nombre} Match · Configuración comercial</h1>
       <p className="text-sm text-tinta-300">Solo el administrador cambia precios y comisiones. Los cambios valen para operaciones nuevas.</p>
       {resumen && (
         <section className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -137,17 +139,19 @@ function Operaciones({ ver, onResumen }) {
 }
 
 function Reparto({ o }) {
+  const marcaApp = useMarca();
   return (
     <span className="text-[11px] text-tinta-400">
       Cobrado {pesos(o.importe)} = ret. cliente {pesos(o.ret_cliente)} + ret. profesional {pesos(o.ret_profesional)}
       {Number(o.comision) > 0 ? ` + comisión ${pesos(o.comision)}` : ''} + profesional {pesos(o.neto_profesional)}
-      {o.mp_costo !== null && o.mp_costo !== undefined ? ` · costo MP ${pesos(o.mp_costo)} (prof. ${pesos(o.mp_costo_profesional)} / TaListo! ${pesos(o.mp_costo_talisto)})` : ''}
+      {o.mp_costo !== null && o.mp_costo !== undefined ? ` · costo MP ${pesos(o.mp_costo)} (prof. ${pesos(o.mp_costo_profesional)} / ${marcaApp.nombre} ${pesos(o.mp_costo_talisto)})` : ''}
       {Number(o.reintegrado) > 0 ? ` · devuelto ${pesos(o.reintegrado)}` : ''}
     </span>
   );
 }
 
 function ListaOperaciones({ ops }) {
+  const marcaApp = useMarca();
   if (!ops.length) return <p className="tarjeta p-4 text-sm text-tinta-400">No hay operaciones.</p>;
   return (
     <ul className="divide-y divide-navy-800 rounded-2xl border border-navy-800 bg-navy-900">
@@ -168,7 +172,7 @@ function ListaOperaciones({ ops }) {
             <span className="text-[11px] text-tinta-500">
               {fechaHora(o.creado_en)}
               {o.mp_pago_id ? ` · MP ${o.mp_pago_id}` : ''}
-              {o.ingreso_talisto !== null && o.ingreso_talisto !== undefined ? ` · ingreso TaListo! ${pesos(o.ingreso_talisto)}` : ''}
+              {o.ingreso_talisto !== null && o.ingreso_talisto !== undefined ? ` · ingreso ${marcaApp.nombre} ${pesos(o.ingreso_talisto)}` : ''}
             </span>
           </div>
         </li>
@@ -366,16 +370,16 @@ function Reclamo({ r, onHecho }) {
 const GRUPOS = [
   ['Visita técnica', [
     ['precio_visita', 'Precio total de la visita ($)'],
-    ['visita_ret_cliente', 'Retención TaListo! al cliente ($)'],
-    ['visita_ret_profesional', 'Retención TaListo! al profesional ($)'],
+    ['visita_ret_cliente', 'Retención de la plataforma al cliente ($)'],
+    ['visita_ret_profesional', 'Retención de la plataforma al profesional ($)'],
     ['visita_neto_profesional', 'Recibe el profesional ($)'],
     ['duracion_visita_min', 'Duración en la agenda (minutos)'],
   ]],
   ['Urgencias y fuera de horario', [
     ['urgencia_activa', 'Cobrar la tarifa de urgencia', 'si'],
     ['precio_urgencia', 'Precio total de la urgencia ($)'],
-    ['urgencia_ret_cliente', 'Retención TaListo! al cliente ($)'],
-    ['urgencia_ret_profesional', 'Retención TaListo! al profesional ($)'],
+    ['urgencia_ret_cliente', 'Retención de la plataforma al cliente ($)'],
+    ['urgencia_ret_profesional', 'Retención de la plataforma al profesional ($)'],
     ['urgencia_neto_profesional', 'Recibe el profesional ($)'],
     ['urgencia_desde', 'Se atienden urgencias desde', 'hora'],
     ['urgencia_hasta', 'Hasta', 'hora'],
@@ -415,6 +419,7 @@ const GRUPOS = [
 ];
 
 function Configuracion() {
+  const marcaApp = useMarca();
   const [cfg, setCfg] = useState(null);
   const [f, setF] = useState(null);
   const [m, setM] = useState({});
@@ -486,14 +491,14 @@ function Configuracion() {
             {titulo === 'Visita técnica' && (
               <p className={`rounded-xl p-3 text-sm ${cuadra ? 'bg-menta-500/10 text-menta-200' : 'bg-red-500/10 text-red-300'}`}>
                 {pesos(n('visita_ret_cliente'))} + {pesos(n('visita_ret_profesional'))} + {pesos(n('visita_neto_profesional'))} = {pesos(suma)}
-                {cuadra ? ` · cuadra con el precio. Ingreso bruto TaListo!: ${pesos(n('visita_ret_cliente') + n('visita_ret_profesional'))}.` : ` · no cuadra con el precio de ${pesos(n('precio_visita'))}.`}
+                {cuadra ? ` · cuadra con el precio. Ingreso bruto ${marcaApp.nombre}: ${pesos(n('visita_ret_cliente') + n('visita_ret_profesional'))}.` : ` · no cuadra con el precio de ${pesos(n('precio_visita'))}.`}
               </p>
             )}
             {titulo === 'Urgencias y fuera de horario' && (
               <p className={`rounded-xl p-3 text-sm ${Math.abs(sumaU - n('precio_urgencia')) < 0.005 ? 'bg-menta-500/10 text-menta-200' : 'bg-red-500/10 text-red-300'}`}>
                 {pesos(n('urgencia_ret_cliente'))} + {pesos(n('urgencia_ret_profesional'))} + {pesos(n('urgencia_neto_profesional'))} = {pesos(sumaU)}
                 {Math.abs(sumaU - n('precio_urgencia')) < 0.005
-                  ? ` · cuadra. Ingreso bruto TaListo!: ${pesos(n('urgencia_ret_cliente') + n('urgencia_ret_profesional'))}.`
+                  ? ` · cuadra. Ingreso bruto ${marcaApp.nombre}: ${pesos(n('urgencia_ret_cliente') + n('urgencia_ret_profesional'))}.`
                   : ` · no cuadra con el precio de ${pesos(n('precio_urgencia'))}.`}
                 <span className="mt-1 block text-xs text-tinta-400">
                   Se cobra si el cliente marca &ldquo;Es urgente&rdquo; o si la visita empieza fuera del horario normal. Fuera de horario solo van los profesionales que activaron &ldquo;Atiendo urgencias&rdquo;.
@@ -504,7 +509,7 @@ function Configuracion() {
               <p className="text-xs text-tinta-400">
                 Ejemplo: trabajo de {pesos(20000)} → comisión {pesos(20000 * n('trabajo_comision_pct') / 100)}, el profesional recibe {pesos(20000 - 20000 * n('trabajo_comision_pct') / 100)}.
                 {f.acreditar_visita ? ' La visita ya pagada se descuenta del trabajo y se ajusta en la liquidación.' : ''} Las excepciones por rubro o cuenta van en Comisiones.
-                {' '}La contratación del trabajo con garantía dentro de TaListo! llega en la próxima etapa: estos valores se aplican desde ese momento.
+                {' '}La contratación del trabajo con garantía dentro de {marcaApp.nombre} llega en la próxima etapa: estos valores se aplican desde ese momento.
               </p>
             )}
           </section>

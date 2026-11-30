@@ -1,4 +1,5 @@
 import { aplicarSuscripcion, mp, mpConfigurado, supabaseAdmin, usuarioDe } from '@/lib/servidor';
+import { esDominioPropio, hostDe, marcaDeRequest } from '@/lib/marca';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,19 +26,26 @@ export async function POST(request) {
   const db = supabaseAdmin();
   const { data: config } = await db.from('configuracion').select('*').eq('id', 1).maybeSingle();
   const precio = Number(plan === 'business' ? config?.precio_business : config?.precio_pro) || 0;
-  if (precio <= 0) return responder({ error: 'TaListo! todavía no definió el precio de este plan.' }, 400);
+  const marca = marcaDeRequest(request);
+  if (precio <= 0) return responder({ error: `${marca.nombre} todavía no definió el precio de este plan.` }, 400);
 
-  // Mercado Pago vuelve siempre al sitio de TaListo! (nunca a una dirección armada por quien llama)
+  // Mercado Pago vuelve siempre a un dominio propio (taok.uy o talisto.lat, el mismo por el que entró la persona),
+  // nunca a una dirección armada por quien llama
+  const host = hostDe(request);
   const origen =
-    process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    process.env.VERCEL_ENV === 'production'
+      ? esDominioPropio(host)
+        ? `https://${host}`
+        : process.env.VERCEL_PROJECT_PRODUCTION_URL
+          ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+          : marca.sitio
       : new URL(request.url).origin;
   let pre;
   try {
     pre = await mp('/preapproval', {
       method: 'POST',
       body: {
-        reason: `TaListo! ${NOMBRES[plan]}`,
+        reason: `${marca.nombre} ${NOMBRES[plan]}`,
         external_reference: `${usuario.id}:${plan}`,
         payer_email: correo,
         auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: precio, currency_id: config?.moneda || 'UYU' },

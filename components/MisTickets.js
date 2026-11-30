@@ -19,6 +19,7 @@ import { ESTADOS_TRABAJO } from '@/lib/trabajos';
 import { sesionAbierta } from '@/lib/tiempos';
 import { linkGoogleMaps, linkRutaDelDia, mensajeError } from '@/lib/util';
 import { hhmm, ubicacionActual } from '@/lib/equipo';
+import { useMarca } from '@/components/MarcaContexto';
 
 const TIPO = {
   ticket: { texto: 'Ticket', icono: 'maletin' },
@@ -164,6 +165,7 @@ const FILTROS = [
 ];
 
 export default function MisTickets({ onVerAgenda }) {
+  const marcaApp = useMarca();
   const { profesional, empresa } = usePanel();
   const cuenta = profesional.id;
   const [fecha, setFecha] = useState(() => inicioDia(new Date()));
@@ -353,7 +355,7 @@ export default function MisTickets({ onVerAgenda }) {
               <Icon name="ubicacion" className="h-5 w-5 text-[#8cc8ff]" /> ¿Compartís tu ubicación mientras trabajás?
             </p>
             <p className="mt-1 text-sm text-tinta-300">
-              Así {empresa?.nombre || 'la empresa'} ve en el mapa por dónde va la ruta. Solo la ven quienes organizan el trabajo, y solo mientras tenés TaListo!
+              Así {empresa?.nombre || 'la empresa'} ve en el mapa por dónde va la ruta. Solo la ven quienes organizan el trabajo, y solo mientras tenés {marcaApp.nombre}
               abierto. Al iniciar y al finalizar cada trabajo se guarda el lugar.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">

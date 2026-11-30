@@ -9,6 +9,7 @@ import Modal from '@/components/Modal';
 import { supabase } from '@/lib/supabase';
 import { buscarLocalidades } from '@/lib/lugares';
 import { mensajeError } from '@/lib/util';
+import { useMarca } from '@/components/MarcaContexto';
 
 const PESTANAS = [
   ['paises', 'Países'],
@@ -25,6 +26,7 @@ const PRECIOS = [
 ];
 
 export default function AdminPaises() {
+  const marcaApp = useMarca();
   const router = useRouter();
   const [listo, setListo] = useState(false);
   const [ver, setVer] = useState('paises');
@@ -58,7 +60,7 @@ export default function AdminPaises() {
       </header>
       <h1 className="mt-4 text-2xl font-extrabold">Países y localidades</h1>
       <p className="mt-1 text-sm text-tinta-300">
-        TaListo! tiene cargados 20 países de Latinoamérica con sus regiones y localidades. Cada cuenta guarda su país, región y localidad: sirve
+        {marcaApp.nombre} tiene cargados 20 países de Latinoamérica con sus regiones y localidades. Cada cuenta guarda su país, región y localidad: sirve
         para mostrar técnicos, proveedores y publicidad de cada zona.
       </p>
       <div className="mt-5 flex gap-2 overflow-x-auto">

@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { mensajeError } from '@/lib/util';
 import { AVISO_SQL_09, cotizacionGuardada, guardarCotizacion, importe, sinFuncion } from '@/lib/proveedores';
 import { haceCuanto } from '@/lib/equipo';
+import { useMarca } from '@/components/MarcaContexto';
 
 /**
  * Busca productos en las listas de los proveedores y los agrega.
@@ -15,6 +16,7 @@ import { haceCuanto } from '@/lib/equipo';
  * proveedorId: busca solo en ese proveedor
  */
 export default function BuscadorProductos({ abierto, onCerrar, onElegir, cuenta, proveedorId = null, monedaDestino = 'UYU', titulo = 'Buscar en proveedores' }) {
+  const marcaApp = useMarca();
   const [texto, setTexto] = useState('');
   const [proveedor, setProveedor] = useState(proveedorId || '');
   const [proveedores, setProveedores] = useState([]);
@@ -165,7 +167,7 @@ export default function BuscadorProductos({ abierto, onCerrar, onElegir, cuenta,
                       <b className="block text-sm leading-snug">{p.nombre}</b>
                       <span className="block truncate text-xs text-tinta-400">
                         {p.proveedor}
-                        {p.de_talisto ? ' · TaListo!' : ''} · cód. {p.codigo}
+                        {p.de_talisto ? ` · ${marcaApp.nombre}` : ''} · cód. {p.codigo}
                         {p.marca ? ` · ${p.marca}` : ''}
                       </span>
                       {p.stock !== null && p.stock !== undefined && (

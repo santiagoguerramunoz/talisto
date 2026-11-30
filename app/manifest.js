@@ -1,7 +1,13 @@
-export default function manifest() {
+import { headers } from 'next/headers';
+import { marcaDeHost } from '@/lib/marca';
+
+// La app instalada se llama TaOK! si se instala desde taok.uy y TaListo! desde talisto.lat
+export default async function manifest() {
+  const h = await headers();
+  const marca = marcaDeHost(h.get('x-forwarded-host') || h.get('host'));
   return {
-    name: 'TaListo! · Agenda para profesionales',
-    short_name: 'TaListo!',
+    name: `${marca.nombre} · Agenda para profesionales`,
+    short_name: marca.nombre,
     description: 'Agenda, clientes, mapa del día y servicios para profesionales y oficios en Uruguay.',
     id: '/',
     start_url: '/login',

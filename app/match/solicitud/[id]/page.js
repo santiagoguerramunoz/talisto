@@ -15,6 +15,7 @@ import {
   subirArchivos,
   mayus, cuandoTexto,
 } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 export default function SolicitudPagina() {
   return (
@@ -25,6 +26,7 @@ export default function SolicitudPagina() {
 }
 
 function Solicitud() {
+  const marcaApp = useMarca();
   const { id } = useParams();
   const router = useRouter();
   const params = useSearchParams();
@@ -242,7 +244,7 @@ function Solicitud() {
                     </p>
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="text-sm text-tinta-300">
-                        Visita <b className="text-tinta-100">{pesos(k.importe)}</b> <span className="text-xs text-tinta-400">(incluye TaListo!)</span>
+                        Visita <b className="text-tinta-100">{pesos(k.importe)}</b> <span className="text-xs text-tinta-400">(incluye {marcaApp.nombre})</span>
                       </span>
                       <button className="btn btn-menta px-4 py-2 text-sm" disabled={ocupado} onClick={() => aceptarCotizacion(k)}>
                         Aceptar y pagar
@@ -328,8 +330,8 @@ function Solicitud() {
           <ComoFunciona config={d.config} compacto />
           <p className="rounded-xl bg-navy-850 p-3 text-xs text-tinta-300">
             {visita?.externa || s.modalidad === 'externa'
-              ? 'Esta contratación es externa: TaListo! no administra el presupuesto ni el pago y no hay garantía TaListo!.'
-              : 'La visita técnica está gestionada por TaListo!: el pago queda retenido hasta que confirmás que se hizo.'}
+              ? `Esta contratación es externa: ${marcaApp.nombre} no administra el presupuesto ni el pago y no hay garantía ${marcaApp.nombre}.`
+              : `La visita técnica está gestionada por ${marcaApp.nombre}: el pago queda retenido hasta que confirmás que se hizo.`}
           </p>
         </aside>
       </div>
@@ -388,6 +390,7 @@ function CalificarVisita({ op, vistoBueno, puntos, setPuntos, comentario, setCom
 }
 
 function TarjetaVisita({ op, config, ocupado, rpc, setModal }) {
+  const marcaApp = useMarca();
   const [puntos, setPuntos] = useState({}); // puntualidad, velocidad, desempeno: 0 a 10
   const [comentario, setComentario] = useState('');
   const t = op.turno;
@@ -426,7 +429,7 @@ function TarjetaVisita({ op, config, ocupado, rpc, setModal }) {
           <b className="block">Reclamo {op.reclamo.estado === 'abierto' ? 'en revisión' : op.reclamo.estado}</b>
           <p className="text-tinta-300">{op.reclamo.descripcion}</p>
           {op.reclamo.respuesta_profesional && <p className="mt-1 text-xs text-tinta-400">Respuesta del profesional: {op.reclamo.respuesta_profesional}</p>}
-          {op.reclamo.resolucion && <p className="mt-1 text-xs text-menta-200">Resolución de TaListo!: {op.reclamo.resolucion}</p>}
+          {op.reclamo.resolucion && <p className="mt-1 text-xs text-menta-200">Resolución de {marcaApp.nombre}: {op.reclamo.resolucion}</p>}
         </div>
       )}
 
@@ -469,7 +472,7 @@ function TarjetaVisita({ op, config, ocupado, rpc, setModal }) {
         <div className="rounded-xl border border-navy-700 p-3 text-sm">
           <b className="block">¿Cómo seguís con el trabajo?</b>
           <p className="mt-1 text-xs text-tinta-400">
-            Muy pronto vas a poder contratar el trabajo con garantía TaListo! ({config?.garantia_dias ?? 90} días) directamente desde acá.
+            Muy pronto vas a poder contratar el trabajo con garantía {marcaApp.nombre} ({config?.garantia_dias ?? 90} días) directamente desde acá.
           </p>
           <button className="mt-2 text-xs font-semibold text-tinta-300 underline" onClick={() => setModal({ tipo: 'externa', op })}>
             Lo arreglé directamente con el profesional
@@ -478,7 +481,7 @@ function TarjetaVisita({ op, config, ocupado, rpc, setModal }) {
       )}
       {op.externa && (
         <p className="rounded-xl bg-navy-850 p-3 text-xs text-tinta-300">
-          Seguiste por fuera de TaListo!: el trabajo no tiene comisión ni garantía TaListo!. Queda registrada la visita técnica.
+          Seguiste por fuera de {marcaApp.nombre}: el trabajo no tiene comisión ni garantía {marcaApp.nombre}. Queda registrada la visita técnica.
         </p>
       )}
     </section>
@@ -589,6 +592,7 @@ function ElegirHorario({ propuesta, config, onCerrar, onListo }) {
 }
 
 function ModalAccion({ modal, solicitudId, config, ocupado, rpc, onCerrar, setError }) {
+  const marcaApp = useMarca();
   const [texto, setTexto] = useState('');
   const [archivos, setArchivos] = useState([]);
   const [subiendo, setSubiendo] = useState(false);
@@ -601,7 +605,7 @@ function ModalAccion({ modal, solicitudId, config, ocupado, rpc, onCerrar, setEr
       setSubiendo(true);
       const rutas = archivos.length ? await subirArchivos(archivos, `reclamo-${op.id}`) : [];
       setSubiendo(false);
-      await rpc('reclamar', { p_op: op.id, p_descripcion: texto, p_archivos: rutas }, 'Recibimos tu reclamo. TaListo! lo revisa con el profesional.');
+      await rpc('reclamar', { p_op: op.id, p_descripcion: texto, p_archivos: rutas }, `Recibimos tu reclamo. ${marcaApp.nombre} lo revisa con el profesional.`);
     } catch (e) {
       setSubiendo(false);
       setError(e.message);
@@ -643,9 +647,9 @@ function ModalAccion({ modal, solicitudId, config, ocupado, rpc, onCerrar, setEr
         {tipo === 'externa' && (
           <>
             <ul className="space-y-1.5 rounded-xl bg-navy-850 p-3 text-sm text-tinta-200">
-              <li>• TaListo! no cobra comisión por ese trabajo.</li>
-              <li>• TaListo! no administra el presupuesto ni el pago.</li>
-              <li>• El trabajo no tiene garantía TaListo! ni reclamos por la plataforma.</li>
+              <li>• {marcaApp.nombre} no cobra comisión por ese trabajo.</li>
+              <li>• {marcaApp.nombre} no administra el presupuesto ni el pago.</li>
+              <li>• El trabajo no tiene garantía {marcaApp.nombre} ni reclamos por la plataforma.</li>
               <li>• Queda registrada la visita técnica, y podés calificar solo la visita.</li>
             </ul>
             <button className="btn btn-menta w-full" disabled={ocupado} onClick={() => rpc('marcar_externa', { p_solicitud: solicitudId }, 'Listo, quedó registrado.')}>

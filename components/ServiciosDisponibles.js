@@ -11,6 +11,7 @@ import { mensajeError } from '@/lib/util';
 import { metrosEntre } from '@/lib/orden';
 import { textoDistancia } from '@/lib/ruta';
 import { cuandoTexto, fecha, hora, pesos, sinMatch } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 const FALTA_SQL = 'Falta activar "el primero disponible": corré el SQL 20 en Supabase.';
 
@@ -218,6 +219,7 @@ export default function ServiciosDisponibles({ cuenta, ubicacion = null, conMapa
 }
 
 function Tomar({ x, cuenta, duracion, onCerrar, onListo, onYaNo }) {
+  const marcaApp = useMarca();
   const opciones = horasPosibles(x.desde, x.hasta, duracion, x.cuando === 'hoy' ? 15 : 30);
   const [hora_, setHora] = useState(opciones[0]?.toISOString() || '');
   const [ocupado, setOcupado] = useState(false);
@@ -265,7 +267,7 @@ function Tomar({ x, cuenta, duracion, onCerrar, onListo, onYaNo }) {
             </>
           ) : (
             <>
-              <li>• La visita ya está paga: te quedan {pesos(x.neto)} y TaListo! te los transfiere cuando el cliente la confirma.</li>
+              <li>• La visita ya está paga: te quedan {pesos(x.neto)} y {marcaApp.nombre} te los transfiere cuando el cliente la confirma.</li>
               <li>• Al tomarlo ves la dirección y el teléfono del cliente, y entra a tu agenda.</li>
             </>
           )}
@@ -285,6 +287,7 @@ function Tomar({ x, cuenta, duracion, onCerrar, onListo, onYaNo }) {
 
 // Cotizar un pedido (de la app o de WhatsApp): tu precio (lo que recibís) y a qué hora llegás
 function Cotizar({ x, cuenta, datos, onCerrar, onListo, onYaNo }) {
+  const marcaApp = useMarca();
   const opciones = horasPosibles(x.desde, x.hasta, datos.duracion_visita_min || 60, x.cuando === 'hoy' ? 15 : 30);
   const [hora_, setHora] = useState(x.mi_cotizacion?.inicio || opciones[0]?.toISOString() || '');
   const [precio, setPrecio] = useState(String(x.mi_cotizacion?.precio || x.neto || ''));
@@ -318,7 +321,7 @@ function Cotizar({ x, cuenta, datos, onCerrar, onListo, onYaNo }) {
           <span className="etiqueta">Tu precio por la visita (lo que recibís)</span>
           <input type="number" inputMode="numeric" min={datos.cotizacion_min || 0} max={datos.cotizacion_max || undefined} className="campo" value={precio} onChange={(e) => setPrecio(e.target.value)} />
           <span className="mt-1 block text-[11px] text-tinta-400">
-            El cliente ve {pesos(n + tarifa)} ({pesos(n)} tuyos + {pesos(tarifa)} de TaListo!). Precio base: {pesos(x.neto)}.
+            El cliente ve {pesos(n + tarifa)} ({pesos(n)} tuyos + {pesos(tarifa)} de {marcaApp.nombre}). Precio base: {pesos(x.neto)}.
           </span>
         </label>
         {opciones.length === 0 ? (

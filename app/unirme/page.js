@@ -8,9 +8,11 @@ import Icon from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
 import { guardarEspacio, guardarInvitacion } from '@/lib/empresa';
 import { mensajeError } from '@/lib/util';
+import { useMarca } from '@/components/MarcaContexto';
 
 // Página a la que lleva el link o el QR de una invitación a una empresa
 function Unirme() {
+  const marcaApp = useMarca();
   const router = useRouter();
   const params = useSearchParams();
   const codigo = (params.get('c') || '').trim();
@@ -87,7 +89,7 @@ function Unirme() {
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-tinta-300">Para sumarte necesitás una cuenta de TaListo!. Si ya tenés, entrá; si no, creala en un minuto{invitacion.para_email ? ` con ${invitacion.para_email}` : ''}.</p>
+                  <p className="text-sm text-tinta-300">Para sumarte necesitás una cuenta de {marcaApp.nombre}. Si ya tenés, entrá; si no, creala en un minuto{invitacion.para_email ? ` con ${invitacion.para_email}` : ''}.</p>
                   <Link href="/login" className="btn btn-menta w-full">Entrar</Link>
                   <Link href="/registro?rol=profesional" className="btn btn-sec w-full">Crear mi cuenta</Link>
                 </>

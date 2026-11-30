@@ -15,6 +15,7 @@ import { fechaUY } from '@/lib/presupuestos';
 import { mensajeError } from '@/lib/util';
 import { haceCuanto } from '@/lib/equipo';
 import { AVISO_SQL_09, ESTADOS_COMPRA, FUENTES, importe, numeroOrden, sinFuncion } from '@/lib/proveedores';
+import { useMarca } from '@/components/MarcaContexto';
 
 export default function Compras() {
   return (
@@ -164,6 +165,7 @@ function Ordenes() {
 }
 
 function NuevaOrden({ abierto, onCerrar, onCreada }) {
+  const marcaApp = useMarca();
   const { profesional } = usePanel();
   const [proveedores, setProveedores] = useState([]);
   const [error, setError] = useState('');
@@ -210,7 +212,7 @@ function NuevaOrden({ abierto, onCerrar, onCreada }) {
               <li key={p.id}>
                 <button type="button" onClick={() => crear(p)} className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-navy-850">
                   <span className="min-w-0 flex-1 font-semibold">{p.nombre}</span>
-                  {!p.profesional_id && <span className="rounded-full bg-marca-naranja/15 px-2 py-0.5 text-[10.5px] font-bold text-marca-naranja">TaListo!</span>}
+                  {!p.profesional_id && <span className="rounded-full bg-marca-naranja/15 px-2 py-0.5 text-[10.5px] font-bold text-marca-naranja">{marcaApp.nombre}</span>}
                   <Icon name="der" className="h-4 w-4 text-tinta-500" />
                 </button>
               </li>
@@ -224,6 +226,7 @@ function NuevaOrden({ abierto, onCerrar, onCreada }) {
 }
 
 function Proveedores() {
+  const marcaApp = useMarca();
   const { profesional, perfil } = usePanel();
   const router = useRouter();
   const puede = usePuedeComprar();
@@ -296,8 +299,8 @@ function Proveedores() {
           </section>
           {(deTalisto.length > 0 || perfil?.es_admin) && (
             <section>
-              <h2 className="titulo-seccion mb-2">Proveedores de TaListo!</h2>
-              <p className="mb-2 text-xs text-tinta-400">Los suma TaListo! para todas las cuentas Pro y Business, sin comisión.</p>
+              <h2 className="titulo-seccion mb-2">Proveedores de {marcaApp.nombre}</h2>
+              <p className="mb-2 text-xs text-tinta-400">Los suma {marcaApp.nombre} para todas las cuentas Pro y Business, sin comisión.</p>
               {deTalisto.length === 0 ? (
                 <p className="tarjeta p-4 text-sm text-tinta-400">Todavía no hay. Como admin, podés sumarlos con el botón Proveedor.</p>
               ) : (
@@ -317,6 +320,7 @@ function Proveedores() {
 }
 
 function NuevoProveedor({ abierto, onCerrar, onCreado }) {
+  const marcaApp = useMarca();
   const { profesional, perfil } = usePanel();
   const [nombre, setNombre] = useState('');
   const [paraTodos, setParaTodos] = useState(false);
@@ -364,7 +368,7 @@ function NuevoProveedor({ abierto, onCerrar, onCreado }) {
           <label className="flex items-start gap-3 rounded-xl bg-navy-850 p-3 text-sm">
             <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[#2cc79b]" checked={paraTodos} onChange={(e) => setParaTodos(e.target.checked)} />
             <span>
-              <b className="text-tinta-100">Proveedor de TaListo!</b>
+              <b className="text-tinta-100">Proveedor de {marcaApp.nombre}</b>
               <span className="block text-tinta-400">Lo ven todas las cuentas Pro y Business. Lo administrás vos como admin.</span>
             </span>
           </label>

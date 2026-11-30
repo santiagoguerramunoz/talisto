@@ -6,6 +6,7 @@ import Logo from '@/components/Logo';
 import Icon from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
 import { pesos } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 // Página para invitar técnicos a TaListo! Match (se comparte por WhatsApp o redes)
 const VENTAJAS = [
@@ -16,6 +17,7 @@ const VENTAJAS = [
 ];
 
 export default function Sumate() {
+  const marcaApp = useMarca();
   const [c, setC] = useState(null);
   useEffect(() => {
     supabase.from('configuracion').select('*').eq('id', 1).maybeSingle().then(({ data }) => setC(data || {}));
@@ -34,10 +36,10 @@ export default function Sumate() {
         <Logo />
       </Link>
       <section className="max-w-xl">
-        <p className="text-xs font-bold uppercase tracking-wider text-menta-400">TaListo! Match</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-menta-400">{marcaApp.nombre} Match</p>
         <h1 className="mt-2 text-3xl font-extrabold text-balance">Sumate como técnico y recibí clientes de tu zona</h1>
         <p className="mt-3 text-tinta-300">
-          Electricistas, sanitarios, técnicos de aire acondicionado, cerrajeros, jardineros y más. Vos hacés el trabajo; TaListo! te trae el cliente y te asegura el cobro.
+          Electricistas, sanitarios, técnicos de aire acondicionado, cerrajeros, jardineros y más. Vos hacés el trabajo; {marcaApp.nombre} te trae el cliente y te asegura el cobro.
         </p>
         <Link href="/registro?rol=profesional" className="btn btn-menta mt-6 px-6 py-3.5">
           Quiero sumarme

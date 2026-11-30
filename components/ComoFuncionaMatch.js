@@ -2,12 +2,14 @@
 
 import Icon from './Icon';
 import { pesos } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 /**
  * Las formas de contratar en TaListo! Match, explicadas antes de contratar.
  * La garantía TaListo! solo se ofrece cuando el trabajo se contrata y se paga dentro de TaListo!.
  */
 export default function ComoFuncionaMatch({ config, garantiaActiva = false, compacto = false }) {
+  const marcaApp = useMarca();
   const filas = [
     {
       icono: 'match',
@@ -15,7 +17,7 @@ export default function ComoFuncionaMatch({ config, garantiaActiva = false, comp
       tag: config ? pesos(config.precio_visita) : null,
       clase: 'border-menta-500/40 bg-menta-500/5',
       texto:
-        'Publicás lo que necesitás, los profesionales de tu zona responden y elegís a uno con su horario. Pagás la visita por Mercado Pago: TaListo! la retiene hasta que confirmás que se hizo.',
+        `Publicás lo que necesitás, los profesionales de tu zona responden y elegís a uno con su horario. Pagás la visita por Mercado Pago: ${marcaApp.nombre} la retiene hasta que confirmás que se hizo.`,
       puntos: [
         'Profesionales con valoraciones verificadas',
         ...(config?.precio_urgencia !== undefined && config?.urgencia_activa ? [`Urgencias y fuera de horario: ${pesos(config.precio_urgencia)}`] : []),
@@ -26,12 +28,12 @@ export default function ComoFuncionaMatch({ config, garantiaActiva = false, comp
     },
     {
       icono: 'escudo',
-      titulo: 'Trabajo con garantía TaListo!',
+      titulo: `Trabajo con garantía ${marcaApp.nombre}`,
       tag: garantiaActiva ? `${config?.garantia_dias ?? 90} días` : 'Muy pronto',
       clase: 'border-[#0a84ff]/40 bg-[#0a84ff]/5',
       texto:
-        'Después de la visita, el profesional te presupuesta dentro de TaListo!. Si aceptás y pagás acá, el trabajo queda protegido: TaListo! le paga al profesional cuando confirmás que terminó.',
-      puntos: ['Presupuesto con mano de obra y materiales', 'Garantía y reclamos con mediación de TaListo!', 'Calificás el trabajo terminado'],
+        `Después de la visita, el profesional te presupuesta dentro de ${marcaApp.nombre}. Si aceptás y pagás acá, el trabajo queda protegido: ${marcaApp.nombre} le paga al profesional cuando confirmás que terminó.`,
+      puntos: ['Presupuesto con mano de obra y materiales', `Garantía y reclamos con mediación de ${marcaApp.nombre}`, 'Calificás el trabajo terminado'],
       gestionada: true,
     },
     {
@@ -40,7 +42,7 @@ export default function ComoFuncionaMatch({ config, garantiaActiva = false, comp
       tag: 'Sin garantía',
       clase: 'border-navy-700 bg-navy-850',
       texto:
-        'Si después de la visita arreglás directamente con el profesional, TaListo! no cobra comisión, pero tampoco administra el presupuesto ni el pago, y no hay garantía TaListo!.',
+        `Si después de la visita arreglás directamente con el profesional, ${marcaApp.nombre} no cobra comisión, pero tampoco administra el presupuesto ni el pago, y no hay garantía ${marcaApp.nombre}.`,
       puntos: ['Queda registrada la visita técnica', 'Podés calificar solo la visita, no el trabajo'],
       gestionada: false,
     },

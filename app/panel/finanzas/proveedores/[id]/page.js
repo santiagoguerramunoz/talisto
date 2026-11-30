@@ -14,6 +14,8 @@ import { haceCuanto } from '@/lib/equipo';
 import { TIPO_XLSX } from '@/lib/xlsx';
 import { CAMPOS, adivinarMapeo, leerNumero, leerTabla, normalizarTexto, productosDe } from '@/lib/planillas';
 import { AVISO_SQL_09, FUENTES, apiProveedores, importarProductos, importe, planillaModelo, sinFuncion } from '@/lib/proveedores';
+import { useMarca } from '@/components/MarcaContexto';
+import { marcaActual } from '@/lib/marca';
 
 const DATOS = [
   ['contacto', 'Contacto', 'Nombre de quien atiende'],
@@ -29,6 +31,7 @@ const DATOS = [
 const vacio = (v) => (v === null || v === undefined ? '' : String(v));
 
 export default function Proveedor() {
+  const marcaApp = useMarca();
   const { id } = useParams();
   const router = useRouter();
   const { profesional, perfil, yo, empresa, permisos } = usePanel();
@@ -128,7 +131,7 @@ export default function Proveedor() {
             <Icon name="izq" />
           </Link>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold uppercase tracking-wide text-tinta-400">{deTalisto ? 'Proveedor de TaListo!' : 'Proveedor'}</p>
+            <p className="truncate text-xs font-semibold uppercase tracking-wide text-tinta-400">{deTalisto ? `Proveedor de ${marcaApp.nombre}` : 'Proveedor'}</p>
             <h1 className="truncate text-xl font-extrabold">{v.nombre}</h1>
           </div>
           {!v.activo && <span className="shrink-0 rounded-full bg-navy-700 px-2.5 py-1 text-xs font-bold text-tinta-300">Pausado</span>}
@@ -148,7 +151,7 @@ export default function Proveedor() {
               {v.sincronizado_en ? ` · lista actualizada ${haceCuanto(v.sincronizado_en)}` : ''}
               {v.moneda === 'USD' ? ' · precios en dólares' : ''} · {v.iva_incluido ? 'IVA incluido' : 'precios sin IVA'}
             </p>
-            {deTalisto && <p className="mt-1 text-xs text-tinta-400">Lo administra TaListo!. Buscá sus productos desde el presupuesto.</p>}
+            {deTalisto && <p className="mt-1 text-xs text-tinta-400">Lo administra {marcaApp.nombre}. Buscá sus productos desde el presupuesto.</p>}
           </section>
         )}
 
@@ -212,6 +215,7 @@ export default function Proveedor() {
 
 // ------------------------------------------------ Lista de precios ---
 function ListaDePrecios({ v, form, cambiar, guardar, avisar, recargar, ocupado }) {
+  const marcaApp = useMarca();
   const [clave, setClave] = useState('');
   const [cambiandoClave, setCambiandoClave] = useState(false);
   const [prueba, setPrueba] = useState(null);
@@ -370,7 +374,7 @@ function ListaDePrecios({ v, form, cambiar, guardar, avisar, recargar, ocupado }
               <div>
                 <label className="etiqueta" htmlFor="pv-pedido">Link para recibir órdenes de compra (opcional)</label>
                 <input id="pv-pedido" className="campo" value={form.pedido_url} onChange={(e) => cambiar('pedido_url', e.target.value)} placeholder="https://api.proveedor.com/pedidos" inputMode="url" />
-                <p className="mt-1 text-xs text-tinta-500">TaListo! le manda la orden en JSON (POST) con el comprador, los productos y las cantidades.</p>
+                <p className="mt-1 text-xs text-tinta-500">{marcaApp.nombre} le manda la orden en JSON (POST) con el comprador, los productos y las cantidades.</p>
               </div>
             </>
           )}
@@ -500,7 +504,7 @@ function SubirPlanilla({ v, avisar, recargar, guardarFuente }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'Lista-de-precios-modelo-TaListo.xlsx';
+    a.download = `Lista-de-precios-modelo-${marcaActual().archivo}.xlsx`;
     document.body.appendChild(a);
     a.click();
     a.remove();

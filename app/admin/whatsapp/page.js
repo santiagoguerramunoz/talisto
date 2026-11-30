@@ -8,6 +8,7 @@ import Logo from '@/components/Logo';
 import { supabase } from '@/lib/supabase';
 import { mensajeError } from '@/lib/util';
 import { fechaHora } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 const PESTANAS = [
   ['probar', 'Probar el bot'],
@@ -276,6 +277,7 @@ function Charlas() {
 }
 
 function Charla({ c, onCambio }) {
+  const marcaApp = useMarca();
   const [msgs, setMsgs] = useState(null);
   const [texto, setTexto] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -319,7 +321,7 @@ function Charla({ c, onCambio }) {
       </div>
       {error && <p className="m-3 rounded-xl bg-red-500/10 p-2 text-xs text-red-300">{error}</p>}
       <form className="flex gap-2 p-3" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) enviar({ texto }); }}>
-        <input className="campo flex-1" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Responder como TaListo! (el bot se pausa)" />
+        <input className="campo flex-1" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Responder como ${marcaApp.nombre} (el bot se pausa)`} />
         <button className="btn btn-menta px-4" disabled={ocupado || !texto.trim()}>Enviar</button>
       </form>
       {c.humano && (
@@ -333,6 +335,7 @@ function Charla({ c, onCambio }) {
 
 // ---------------------------------------------------------------- configuración
 function Config({ configurado }) {
+  const marcaApp = useMarca();
   const [f, setF] = useState(null);
   const [ok, setOk] = useState('');
   const [error, setError] = useState('');
@@ -351,7 +354,7 @@ function Config({ configurado }) {
     const { error: err } = await supabase.from('configuracion').update({
       whatsapp_activo: !!f.whatsapp_activo,
       whatsapp_numero: (f.whatsapp_numero || '').trim() || null,
-      whatsapp_bienvenida: (f.whatsapp_bienvenida || '').trim().slice(0, 500) || '¡Hola! Soy el asistente de TaListo! 👋',
+      whatsapp_bienvenida: (f.whatsapp_bienvenida || '').trim().slice(0, 500) || `¡Hola! Soy el asistente de ${marcaApp.nombre} 👋`,
       cotizacion_min: Math.max(1, Math.round(Number(f.cotizacion_min) || 300)),
       cotizacion_max: Math.max(1, Math.round(Number(f.cotizacion_max) || 30000)),
     }).eq('id', 1);
@@ -371,7 +374,7 @@ function Config({ configurado }) {
           <input type="checkbox" className="h-5 w-5" checked={!!f.whatsapp_activo} onChange={(e) => setF({ ...f, whatsapp_activo: e.target.checked })} />
         </label>
         <label className="block">
-          <span className="etiqueta">Número de WhatsApp de TaListo! (para mostrar)</span>
+          <span className="etiqueta">Número de WhatsApp de {marcaApp.nombre} (para mostrar)</span>
           <input className="campo" value={f.whatsapp_numero || ''} onChange={(e) => setF({ ...f, whatsapp_numero: e.target.value })} placeholder="+598 99 123 456" />
         </label>
         <label className="block">
@@ -396,10 +399,10 @@ function Config({ configurado }) {
         <h2 className="font-bold">Conectar con WhatsApp (Meta)</h2>
         <p className={configurado ? 'text-menta-300' : 'text-amber-200'}>{configurado ? 'Las claves están cargadas en Vercel.' : 'Todavía faltan las claves en Vercel.'}</p>
         <ol className="list-decimal space-y-1.5 pl-5 text-tinta-300">
-          <li>En developers.facebook.com creá una app de tipo <b>Business</b> y agregale <b>WhatsApp</b>. Sumá el número de TaListo! (que no esté usado en la app de WhatsApp).</li>
+          <li>En developers.facebook.com creá una app de tipo <b>Business</b> y agregale <b>WhatsApp</b>. Sumá el número de {marcaApp.nombre} (que no esté usado en la app de WhatsApp).</li>
           <li>En Vercel → Settings → Environment Variables cargá: <code>WHATSAPP_TOKEN</code> (token permanente de un usuario del sistema), <code>WHATSAPP_PHONE_ID</code>, <code>WHATSAPP_APP_SECRET</code> y <code>WHATSAPP_VERIFY_TOKEN</code> (un texto que inventás vos). Después, Redeploy.</li>
           <li>En WhatsApp → Configuración → Webhook poné la URL <code className="break-all">{url}</code> y el mismo <code>WHATSAPP_VERIFY_TOKEN</code>. Suscribite al campo <b>messages</b>.</li>
-          <li>Creá la plantilla <code>talisto_aviso</code> (categoría Utilidad, idioma español) con el texto: <i>Novedades de tu pedido en TaListo!: {'{{1}}'}</i>. Se usa para avisar después de 24 horas sin mensajes del cliente.</li>
+          <li>Creá la plantilla <code>talisto_aviso</code> (categoría Utilidad, idioma español) con el texto: <i>Novedades de tu pedido en {marcaApp.nombre}: {'{{1}}'}</i>. Se usa para avisar después de 24 horas sin mensajes del cliente.</li>
           <li>Cargá una forma de pago en Meta: cada mensaje del bot cuesta unos US$ 0,01.</li>
         </ol>
       </section>

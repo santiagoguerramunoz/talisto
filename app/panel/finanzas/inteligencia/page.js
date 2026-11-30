@@ -16,6 +16,7 @@ import { fechaUY } from '@/lib/presupuestos';
 import { mensajeError } from '@/lib/util';
 import { dinero } from '@/lib/precios';
 import { MENSAJE_FALTA_SQL, TIPOS_ALERTA, haceDias, pct, pesos, sinInteligencia, unidadTexto } from '@/lib/compras';
+import { useMarca } from '@/components/MarcaContexto';
 
 const PERIODOS = [
   [30, '30 días'],
@@ -34,6 +35,7 @@ export default function InteligenciaPagina() {
 }
 
 function Contenido() {
+  const marcaApp = useMarca();
   const { plan, profesional, yo, empresa, permisos } = usePanel();
   const business = esBusiness(plan?.plan);
   const mios = permisos || [];
@@ -46,7 +48,7 @@ function Contenido() {
           <BloqueoPlan
             plan="business"
             titulo="Inteligencia de compras"
-            texto="TaListo! aprende de cada factura y remito que cargás: compara proveedores, detecta aumentos y te dice dónde conviene comprar."
+            texto={`${marcaApp.nombre} aprende de cada factura y remito que cargás: compara proveedores, detecta aumentos y te dice dónde conviene comprar.`}
             puntos={[
               'Historial de precios por artículo y proveedor, con su comprobante',
               'Comparador de proveedores y alertas de aumentos',
@@ -65,6 +67,7 @@ function Contenido() {
 }
 
 function Panel({ cuenta, puedeAjustar }) {
+  const marcaApp = useMarca();
   const router = useRouter();
   const params = useSearchParams();
   const [dias, setDias] = useState(90);
@@ -136,7 +139,7 @@ function Panel({ cuenta, puedeAjustar }) {
       <section className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-xl font-extrabold">Inteligencia de compras</h2>
-          <p className="text-sm text-tinta-300">Lo que aprendió TaListo! de tus facturas, remitos y órdenes de compra.</p>
+          <p className="text-sm text-tinta-300">Lo que aprendió {marcaApp.nombre} de tus facturas, remitos y órdenes de compra.</p>
         </div>
         <div className="flex gap-1 rounded-xl bg-navy-900 p-1 text-xs font-bold">
           {PERIODOS.map(([v, t]) => (

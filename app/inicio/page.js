@@ -12,9 +12,11 @@ import MiUbicacion from '@/components/MiUbicacion';
 import { supabase } from '@/lib/supabase';
 import { mensajeError } from '@/lib/util';
 import { ESTADO_OPERACION, ESTADO_SOLICITUD, Estado, MENSAJE_FALTA_SQL, pesos, registrarEvento, sinMatch } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 // Inicio del cliente: buscar un servicio, pedir una visita técnica y seguir sus solicitudes (TaListo! Match)
 export default function InicioCliente() {
+  const marcaApp = useMarca();
   const router = useRouter();
   const { cargando, perfil } = useSesionCliente();
   const [rubros, setRubros] = useState([]);
@@ -176,7 +178,7 @@ export default function InicioCliente() {
         {!esPro && (
         <div className="tarjeta p-5">
           <p className="font-bold">¿Tenés un oficio o sos profesional?</p>
-          <p className="mt-1 text-sm text-tinta-300">Recibí clientes nuevos con TaListo! Match y organizá tu agenda, presupuestos y cobros.</p>
+          <p className="mt-1 text-sm text-tinta-300">Recibí clientes nuevos con {marcaApp.nombre} Match y organizá tu agenda, presupuestos y cobros.</p>
           <button onClick={hacermeProfesional} disabled={activando} className="btn btn-menta mt-4 w-full">
             {activando ? 'Activando…' : 'Quiero ofrecer mis servicios'}
           </button>

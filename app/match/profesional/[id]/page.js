@@ -9,9 +9,11 @@ import TarjetaProfesional from '@/components/TarjetaProfesional';
 import { supabase } from '@/lib/supabase';
 import { mensajeError } from '@/lib/util';
 import { DetallePuntos, Estrellas, MENSAJE_FALTA_SQL, ResumenCalificacion, diaLargo, fecha, hora, mayus, notaTexto, registrarEvento, sinMatch } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 // Perfil público del profesional con sus valoraciones verificadas (solo de visitas y trabajos hechos por TaListo!)
 export default function PerfilProfesional() {
+  const marcaApp = useMarca();
   const { id } = useParams();
   const { cargando, usuario } = useSesionCliente();
   const [d, setD] = useState(null);
@@ -72,7 +74,7 @@ export default function PerfilProfesional() {
           </section>
           <section>
             <h2 className="titulo-seccion mb-2">Valoraciones verificadas ({p.calificacion?.cantidad || 0})</h2>
-            <p className="mb-2 text-xs text-tinta-400">Solo califican clientes que contrataron y pagaron por TaListo!.</p>
+            <p className="mb-2 text-xs text-tinta-400">Solo califican clientes que contrataron y pagaron por {marcaApp.nombre}.</p>
             {(d.calificaciones || []).length === 0 ? (
               <p className="tarjeta p-4 text-sm text-tinta-300">Todavía no tiene calificaciones.</p>
             ) : (

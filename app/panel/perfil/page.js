@@ -15,8 +15,10 @@ import { usePanel } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
 import { DIAS, SEMANA_ORDEN } from '@/lib/fechas';
 import { DEPARTAMENTOS, SUFIJO_TARIFA, TIPOS_TARIFA, mensajeError, monto } from '@/lib/util';
+import { useMarca } from '@/components/MarcaContexto';
 
 export default function Perfil() {
+  const marcaApp = useMarca();
   const panel = usePanel();
   const { perfil, user, recargar, empresa } = panel;
   // El perfil es siempre el personal, aunque se esté trabajando en una empresa
@@ -34,7 +36,7 @@ export default function Perfil() {
                 <Icon name="escudo" className="h-3.5 w-3.5" /> Profesional verificado
               </p>
             ) : (
-              <p className="mt-0.5 text-xs text-amber-300">Pendiente de verificación por TaListo!</p>
+              <p className="mt-0.5 text-xs text-amber-300">Pendiente de verificación por {marcaApp.nombre}</p>
             )}
           </div>
           {perfil.es_admin && (
@@ -76,6 +78,7 @@ export default function Perfil() {
 }
 
 function MiPlan({ plan }) {
+  const marcaApp = useMarca();
   if (!plan || plan.sinSql) return null;
   const cual = plan.plan || 'free';
   const vence = textoVencimiento(plan);
@@ -83,7 +86,7 @@ function MiPlan({ plan }) {
     cual === 'free'
       ? 'Agenda, relevamientos, clientes y mapa. Pasate a Pro para presupuestos y finanzas.'
       : plan.origen === 'regalo'
-        ? vence ? `Regalo de TaListo! hasta el ${vence}` : 'Regalo de TaListo! sin vencimiento'
+        ? vence ? `Regalo de ${marcaApp.nombre} hasta el ${vence}` : `Regalo de ${marcaApp.nombre} sin vencimiento`
         : plan.mp_estado === 'cancelled'
           ? `Suscripción cancelada: sigue activa hasta el ${vence}`
           : vence ? `Suscripción con Mercado Pago · próxima renovación ${vence}` : 'Suscripción con Mercado Pago';
@@ -94,7 +97,7 @@ function MiPlan({ plan }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-semibold uppercase tracking-wide text-tinta-400">Mi plan</span>
-        <span className="block text-lg font-extrabold">TaListo! {NOMBRE_PLAN[cual]}</span>
+        <span className="block text-lg font-extrabold">{marcaApp.nombre} {NOMBRE_PLAN[cual]}</span>
         <span className="block text-xs text-tinta-400">{detalle}</span>
       </span>
       <Icon name="der" className="h-4 w-4 shrink-0 text-tinta-500" />
@@ -462,6 +465,7 @@ function HorarioTrabajo({ profesionalId }) {
 }
 
 function VisitaTecnica() {
+  const marcaApp = useMarca();
   const [config, setConfig] = useState(null);
 
   useEffect(() => {
@@ -472,7 +476,7 @@ function VisitaTecnica() {
   const neto = Number(config.precio_visita) - Number(config.comision_visita);
 
   return (
-    <Seccion titulo="Visita técnica por TaListo!">
+    <Seccion titulo={`Visita técnica por ${marcaApp.nombre}`}>
       <div className="tarjeta flex gap-4 p-4">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-menta-500/15 text-menta-400">
           <Icon name="dinero" />
@@ -482,7 +486,7 @@ function VisitaTecnica() {
             Las visitas que te reserven por la app cuestan <b className="text-tinta-100">{monto(config.precio_visita, config.moneda)}</b>.
           </p>
           <p className="mt-1">
-            Vos recibís <b className="text-menta-300">{monto(neto, config.moneda)}</b> · comisión TaListo! {monto(config.comision_visita, config.moneda)}.
+            Vos recibís <b className="text-menta-300">{monto(neto, config.moneda)}</b> · comisión {marcaApp.nombre} {monto(config.comision_visita, config.moneda)}.
           </p>
           <p className="mt-1 text-xs text-tinta-400">Después de la visita, el trabajo lo arreglás libremente con el cliente.</p>
         </div>

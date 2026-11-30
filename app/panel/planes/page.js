@@ -8,6 +8,7 @@ import Modal from '@/components/Modal';
 import { usePanel } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
 import { FUNCIONES, NOMBRE_PLAN, esPro, precioPlan, textoVencimiento } from '@/lib/planes';
+import { useMarca } from '@/components/MarcaContexto';
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -36,6 +37,7 @@ function Valor({ v }) {
 }
 
 function Contenido() {
+  const marcaApp = useMarca();
   const params = useSearchParams();
   const panel = usePanel();
   const { user, recargarPlan } = panel;
@@ -114,7 +116,7 @@ function Contenido() {
           {cual !== 'free' && (
             <p className="text-center text-xs text-tinta-400">
               {plan.origen === 'regalo'
-                ? vence ? `Regalo de TaListo! hasta el ${vence}` : 'Regalo de TaListo! sin vencimiento'
+                ? vence ? `Regalo de ${marcaApp.nombre} hasta el ${vence}` : `Regalo de ${marcaApp.nombre} sin vencimiento`
                 : plan.mp_estado === 'cancelled'
                   ? `Cancelada: sigue activa hasta el ${vence}`
                   : vence ? `Se renueva sola · próximo período hasta el ${vence}` : 'Suscripción con Mercado Pago'}
@@ -150,7 +152,7 @@ function Contenido() {
           </Link>
           <div>
             <h1 className="text-2xl font-extrabold">Planes</h1>
-            <p className="text-xs text-tinta-400">Tu plan: <b className="text-tinta-100">TaListo! {NOMBRE_PLAN[actual]}</b></p>
+            <p className="text-xs text-tinta-400">Tu plan: <b className="text-tinta-100">{marcaApp.nombre} {NOMBRE_PLAN[actual]}</b></p>
           </div>
         </div>
       </header>
@@ -162,7 +164,7 @@ function Contenido() {
           </p>
         )}
         {!confirmando && params.get('mp') === 'volver' && esPro(actual) && plan?.origen === 'mercadopago' && (
-          <p className="rounded-xl bg-menta-500/10 p-3 text-sm text-menta-300">¡Listo! Ya tenés TaListo! {NOMBRE_PLAN[actual]}.</p>
+          <p className="rounded-xl bg-menta-500/10 p-3 text-sm text-menta-300">¡Listo! Ya tenés {marcaApp.nombre} {NOMBRE_PLAN[actual]}.</p>
         )}
         {estado.error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{estado.error}</p>}
         {estado.ok && <p className="rounded-xl bg-menta-500/10 p-3 text-sm text-menta-300">{estado.ok}</p>}
