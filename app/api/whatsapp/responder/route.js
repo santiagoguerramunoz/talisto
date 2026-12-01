@@ -25,7 +25,9 @@ export async function POST(request) {
     const dentro24 = conv.ultimo_entrante && Date.now() - new Date(conv.ultimo_entrante).getTime() < 23.5 * 3600e3;
     const r = dentro24 ? await enviar(conv.telefono, { texto: t }) : await enviarPlantilla(conv.telefono, t);
     await admin.from('wa_mensajes').insert({ conversacion_id: conv.id, direccion: 'saliente', texto: t, tipo: 'persona', wa_id: r?.messages?.[0]?.id || null, datos: { admin: usuario.id } });
-    await admin.from('wa_conversaciones').update({ humano: true }).eq('id', conv.id);
+    const marca = { humano: true, ultimo_humano: new Date().toISOString() };
+    const { error: e2 } = await admin.from('wa_conversaciones').update(marca).eq('id', conv.id);
+    if (e2) await admin.from('wa_conversaciones').update({ humano: true }).eq('id', conv.id); // sin el SQL 33
     return Response.json({ ok: true, plantilla: !dentro24 });
   } catch (e) {
     return Response.json({ error: e.message }, { status: 502 });
