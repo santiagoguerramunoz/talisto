@@ -315,6 +315,11 @@ function Trabajos() {
                 <Icon name="camara" className="h-5 w-5 text-menta-400" /> Cargar orden de trabajo con IA
               </button>
             )}
+            {(!enEmpresa || yo?.id === profesional?.id || (permisos || []).includes('tickets_asignar')) && (
+              <Link href="/panel/correo" className="btn btn-sec w-full">
+                <Icon name="mail" className="h-5 w-5 text-menta-400" /> Correo de órdenes: que te lleguen solas por mail
+              </Link>
+            )}
 
             {/* Abiertos de otras planillas: en curso, suspendidos o multi día */}
             {abiertosFuera.length > 0 && (

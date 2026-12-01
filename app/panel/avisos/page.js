@@ -10,7 +10,7 @@ import { avisosCambiaron, haceRato } from '@/lib/avisos';
 import { mensajeError } from '@/lib/util';
 
 const ICONO = (tipo = '') =>
-  tipo.startsWith('stock') ? 'caja' : tipo.startsWith('cotizacion') ? 'calculadora' : tipo === 'operario_libre' ? 'perfil' : tipo.includes('finalizado') ? 'check' : 'maletin';
+  tipo === 'correo_ordenes' ? 'mail' : tipo.startsWith('stock') ? 'caja' : tipo.startsWith('cotizacion') ? 'calculadora' : tipo === 'operario_libre' ? 'perfil' : tipo.includes('finalizado') ? 'check' : 'maletin';
 
 export default function Avisos() {
   const router = useRouter();

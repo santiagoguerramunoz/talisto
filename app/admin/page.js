@@ -78,6 +78,7 @@ export default function Admin() {
           : {}),
         ...(c && 'ia_lecturas_pro' in c ? { ia_lecturas_pro: c.ia_lecturas_pro, ia_lecturas_business: c.ia_lecturas_business } : {}),
         ...(c && 'pro_colaboradores_defecto' in c ? { pro_colaboradores_defecto: c.pro_colaboradores_defecto } : {}),
+        ...(c && 'correo_ordenes_precio' in c ? { correo_ordenes_precio: c.correo_ordenes_precio, correo_ordenes_tope_mes: c.correo_ordenes_tope_mes } : {}),
         ...(c && 'contacto_email' in c ? { contacto_email: c.contacto_email || '', legal_responsable: c.legal_responsable || '' } : {}),
       });
       cargarProfesionales();
@@ -106,6 +107,12 @@ export default function Admin() {
             }
           : {}),
         ...('pro_colaboradores_defecto' in form ? { pro_colaboradores_defecto: Math.max(0, Math.round(Number(form.pro_colaboradores_defecto) || 0)) } : {}),
+        ...('correo_ordenes_precio' in form
+          ? {
+              correo_ordenes_precio: Math.max(0, Number(form.correo_ordenes_precio) || 0),
+              correo_ordenes_tope_mes: Math.max(0, Math.round(Number(form.correo_ordenes_tope_mes) || 0)),
+            }
+          : {}),
         ...('contacto_email' in form
           ? { contacto_email: form.contacto_email.trim() || null, legal_responsable: form.legal_responsable.trim() || null }
           : {}),
@@ -178,6 +185,14 @@ export default function Admin() {
           </span>
           <Icon name="der" className="h-5 w-5 text-tinta-400" />
         </Link>
+        <Link href="/admin/correo" className="tarjeta mt-2 flex items-center gap-3 p-4 hover:border-navy-600">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy-800 text-menta-400"><Icon name="mail" /></span>
+          <span className="min-w-0 flex-1">
+            <b className="block">Correo de órdenes con IA</b>
+            <span className="text-sm text-tinta-300">Cuentas que lo tienen, mails del mes y regalarlo a una cuenta</span>
+          </span>
+          <Icon name="der" className="h-5 w-5 text-tinta-400" />
+        </Link>
       </section>
 
       <section className="mt-8">
@@ -232,6 +247,18 @@ export default function Admin() {
                   <div>
                     <label className="etiqueta" htmlFor="a-iab">Business: comprobantes leídos con IA por mes</label>
                     <input id="a-iab" type="number" min="0" className="campo" value={form.ia_lecturas_business} onChange={(e) => setForm({ ...form, ia_lecturas_business: e.target.value })} />
+                  </div>
+                </>
+              )}
+              {'correo_ordenes_precio' in form && (
+                <>
+                  <div>
+                    <label className="etiqueta" htmlFor="a-cop">Correo de órdenes: precio por mes (aparte del plan)</label>
+                    <input id="a-cop" type="number" min="0" className="campo" value={form.correo_ordenes_precio} onChange={(e) => setForm({ ...form, correo_ordenes_precio: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="etiqueta" htmlFor="a-cot">Correo de órdenes: mails por mes por cuenta</label>
+                    <input id="a-cot" type="number" min="0" className="campo" value={form.correo_ordenes_tope_mes} onChange={(e) => setForm({ ...form, correo_ordenes_tope_mes: e.target.value })} />
                   </div>
                 </>
               )}
