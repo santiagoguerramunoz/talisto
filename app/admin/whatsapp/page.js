@@ -55,7 +55,7 @@ export default function AdminWhatsapp() {
         {ver === 'probar' && <Probar />}
         {ver === 'preguntas' && <Preguntas />}
         {ver === 'charlas' && <Charlas />}
-        {ver === 'config' && <Config configurado={estado?.configurado} />}
+        {ver === 'config' && <Config configurado={estado?.configurado} proveedor={estado?.proveedor} />}
       </div>
     </main>
   );
@@ -334,16 +334,17 @@ function Charla({ c, onCambio }) {
 }
 
 // ---------------------------------------------------------------- configuración
-function Config({ configurado }) {
+function Config({ configurado, proveedor }) {
   const marcaApp = useMarca();
   const [f, setF] = useState(null);
   const [ok, setOk] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const url = typeof window !== 'undefined' ? `${window.location.origin}/api/whatsapp` : '/api/whatsapp';
+  const urlYCloud = `${url}/ycloud`;
 
   useEffect(() => {
-    supabase.from('configuracion').select('whatsapp_activo, whatsapp_numero, whatsapp_bienvenida, cotizacion_min, cotizacion_max').eq('id', 1).maybeSingle()
+    supabase.from('configuracion').select('*').eq('id', 1).maybeSingle()
       .then(({ data, error: err }) => (err ? setError(mensajeError(err) + ' (¿corriste el SQL 23?)') : setF(data)));
   }, []);
 
@@ -357,6 +358,7 @@ function Config({ configurado }) {
       whatsapp_bienvenida: (f.whatsapp_bienvenida || '').trim().slice(0, 500) || `¡Hola! Soy el asistente de ${marcaApp.nombre} 👋`,
       cotizacion_min: Math.max(1, Math.round(Number(f.cotizacion_min) || 300)),
       cotizacion_max: Math.max(1, Math.round(Number(f.cotizacion_max) || 30000)),
+      ...('whatsapp_horas_humano' in f ? { whatsapp_horas_humano: Math.min(720, Math.max(1, Math.round(Number(f.whatsapp_horas_humano) || 24))) } : {}),
     }).eq('id', 1);
     setOcupado(false);
     if (err) return setError(mensajeError(err));
@@ -381,6 +383,13 @@ function Config({ configurado }) {
           <span className="etiqueta">Saludo</span>
           <textarea className="campo min-h-[4rem] text-sm" maxLength={500} value={f.whatsapp_bienvenida || ''} onChange={(e) => setF({ ...f, whatsapp_bienvenida: e.target.value })} />
         </label>
+        {'whatsapp_horas_humano' in f && (
+          <label className="block">
+            <span className="etiqueta">Horas sin que nadie conteste para que vuelva el asistente</span>
+            <input type="number" min="1" max="720" className="campo" value={f.whatsapp_horas_humano ?? 24} onChange={(e) => setF({ ...f, whatsapp_horas_humano: e.target.value })} />
+            <span className="mt-1 block text-xs text-tinta-400">Cuando contestás vos (desde acá o desde el celular) el asistente se calla en esa charla. Vuelve si pasan estas horas sin respuesta tuya.</span>
+          </label>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
             <span className="etiqueta">Cotización mínima ($)</span>
@@ -396,8 +405,21 @@ function Config({ configurado }) {
         <button type="button" className="btn btn-menta w-full py-2.5" disabled={ocupado} onClick={guardar}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
       </section>
       <section className="tarjeta space-y-2 p-4 text-sm">
-        <h2 className="font-bold">Conectar con WhatsApp (Meta)</h2>
-        <p className={configurado ? 'text-menta-300' : 'text-amber-200'}>{configurado ? 'Las claves están cargadas en Vercel.' : 'Todavía faltan las claves en Vercel.'}</p>
+        <h2 className="font-bold">Conectar con YCloud (el número sigue en el celular)</h2>
+        <p className={configurado && proveedor === 'ycloud' ? 'text-menta-300' : 'text-tinta-400'}>
+          {configurado && proveedor === 'ycloud' ? 'Conectado por YCloud.' : 'Coexistencia: el mismo número en la app WhatsApp Business y en el asistente.'}
+        </p>
+        <ol className="list-decimal space-y-1.5 pl-5 text-tinta-300">
+          <li>En ycloud.com creá la cuenta (plan Free) y en WhatsApp → <b>WhatsApp Business App Coexistence</b> conectá el número: entrás con Facebook y escaneás el QR desde la app WhatsApp Business del celular.</li>
+          <li>En YCloud → Developers → Webhooks agregá <code className="break-all">{urlYCloud}</code> con los eventos <b>whatsapp.inbound_message.received</b> y <b>whatsapp.smb.message.echoes</b>.</li>
+          <li>En Vercel cargá <code>YCLOUD_API_KEY</code>, <code>YCLOUD_WEBHOOK_SECRET</code> (el secret del webhook) y <code>WHATSAPP_NUMERO</code> (con +598). Después, Redeploy.</li>
+          <li>Creá en YCloud la plantilla del aviso (Utilidad, español) y poné su nombre en <code>WHATSAPP_PLANTILLA</code>.</li>
+          <li>Abrí la app WhatsApp Business del celular al menos una vez cada 13 días, si no Meta desconecta la coexistencia.</li>
+        </ol>
+      </section>
+      <section className="tarjeta space-y-2 p-4 text-sm">
+        <h2 className="font-bold">O directo con Meta (el número deja el celular)</h2>
+        <p className={configurado && proveedor !== 'ycloud' ? 'text-menta-300' : 'text-tinta-400'}>{configurado && proveedor !== 'ycloud' ? 'Las claves de Meta están cargadas en Vercel.' : 'Solo si el número no está en la app del celular.'}</p>
         <ol className="list-decimal space-y-1.5 pl-5 text-tinta-300">
           <li>En developers.facebook.com creá una app de tipo <b>Business</b> y agregale <b>WhatsApp</b>. Sumá el número de {marcaApp.nombre} (que no esté usado en la app de WhatsApp).</li>
           <li>En Vercel → Settings → Environment Variables cargá: <code>WHATSAPP_TOKEN</code> (token permanente de un usuario del sistema), <code>WHATSAPP_PHONE_ID</code>, <code>WHATSAPP_APP_SECRET</code> y <code>WHATSAPP_VERIFY_TOKEN</code> (un texto que inventás vos). Después, Redeploy.</li>
