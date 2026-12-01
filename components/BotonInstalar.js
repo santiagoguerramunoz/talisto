@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
 import Modal from './Modal';
+import { useMarca } from '@/components/MarcaContexto';
 
 /**
  * Botón "Descargar app".
@@ -11,6 +12,7 @@ import Modal from './Modal';
  * - Si ya está instalada, no se muestra.
  */
 export default function BotonInstalar({ variante = 'boton', className = '' }) {
+  const marcaApp = useMarca();
   const [estado, setEstado] = useState('cargando');
   const [ayuda, setAyuda] = useState(false);
 
@@ -62,7 +64,7 @@ export default function BotonInstalar({ variante = 'boton', className = '' }) {
               <Icon name="celular" />
             </span>
             <div>
-              <p className="font-bold">TaListo! en tu celular</p>
+              <p className="font-bold">{marcaApp.nombre} en tu celular</p>
               <p className="text-sm text-tinta-300">Se instala como una app, con ícono propio, y se actualiza sola.</p>
             </div>
           </div>
@@ -72,7 +74,7 @@ export default function BotonInstalar({ variante = 'boton', className = '' }) {
         boton
       )}
 
-      <Modal abierto={ayuda} onCerrar={() => setAyuda(false)} titulo="Instalar TaListo!">
+      <Modal abierto={ayuda} onCerrar={() => setAyuda(false)} titulo={`Instalar ${marcaApp.nombre}`}>
         {estado === 'ios' ? (
           <ol className="space-y-3 text-sm text-tinta-300">
             <li><b className="text-tinta-100">1.</b> Abrí esta página en <b className="text-tinta-100">Safari</b>.</li>
@@ -86,7 +88,7 @@ export default function BotonInstalar({ variante = 'boton', className = '' }) {
             <li><b className="text-tinta-100">3.</b> Elegí <b className="text-tinta-100">Instalar app</b> o <b className="text-tinta-100">Agregar a pantalla principal</b>.</li>
           </ol>
         )}
-        <p className="mt-4 text-xs text-tinta-400">Queda con el ícono de TaListo! y abre sin la barra del navegador.</p>
+        <p className="mt-4 text-xs text-tinta-400">Queda con el ícono de {marcaApp.nombre} y abre sin la barra del navegador.</p>
       </Modal>
     </>
   );

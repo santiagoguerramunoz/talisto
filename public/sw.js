@@ -1,9 +1,11 @@
-// Service worker de TaListo!
+// Service worker de TaOK! (taok.uy) y TaListo! (talisto.lat)
 // - Páginas: siempre desde internet (así cada publicación nueva se ve enseguida); sin conexión usa la última copia.
 // - Archivos estáticos con hash (/_next/static) e íconos: se guardan y se reutilizan.
 // - Supabase, mapas y rutas: no pasan por acá (siempre en vivo).
 // - Avisos (push): muestra la notificación y, al tocarla, abre la pantalla que corresponde.
 const CACHE = 'talisto-v2';
+// Nombre de la app según el dominio (ver lib/marca.js)
+const MARCA = /(^|\.)talisto\.lat$/.test(self.location.hostname) ? 'TaListo!' : 'TaOK!';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -59,10 +61,10 @@ self.addEventListener('push', (event) => {
   try {
     d = event.data ? event.data.json() : {};
   } catch {
-    d = { titulo: 'TaListo!', cuerpo: event.data ? event.data.text() : '' };
+    d = { titulo: MARCA, cuerpo: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(d.titulo || 'TaListo!', {
+    self.registration.showNotification(d.titulo || MARCA, {
       body: d.cuerpo || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',

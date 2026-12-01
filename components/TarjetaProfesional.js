@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Icon from './Icon';
 import { Estrellas } from '@/lib/match';
+import { useMarca } from '@/components/MarcaContexto';
 
 const Envoltorio = ({ enlace, href, children }) =>
   enlace ? (
@@ -15,6 +16,7 @@ const Envoltorio = ({ enlace, href, children }) =>
 
 /** Profesional como lo ve el cliente: nombre, verificado, calificación verificada y visitas hechas por TaListo! */
 export default function TarjetaProfesional({ p, enlace = true }) {
+  const marcaApp = useMarca();
   if (!p) return null;
   return (
     <Envoltorio enlace={enlace} href={`/match/profesional/${p.id}`}>
@@ -34,7 +36,7 @@ export default function TarjetaProfesional({ p, enlace = true }) {
           ) : (
             <span>Sin calificaciones todavía</span>
           )}
-          {p.visitas > 0 && <span>{p.visitas} visitas por TaListo!</span>}
+          {p.visitas > 0 && <span>{p.visitas} visitas por {marcaApp.nombre}</span>}
           {p.verificado && <span className="text-menta-300">Verificado</span>}
         </span>
       </span>

@@ -3,6 +3,7 @@
 import { hayServicio, origenDe } from '@/lib/servidor';
 import { firmaMetaValida, whatsappConfigurado } from '@/lib/whatsapp';
 import { atenderMensaje, enviarPendientes } from '@/lib/whatsappServidor';
+import { marcaDeRequest } from '@/lib/marca';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -13,7 +14,7 @@ export function GET(request) {
   const ok = u.searchParams.get('hub.mode') === 'subscribe' && process.env.WHATSAPP_VERIFY_TOKEN
     && u.searchParams.get('hub.verify_token') === process.env.WHATSAPP_VERIFY_TOKEN;
   if (ok) return new Response(u.searchParams.get('hub.challenge') || '', { status: 200 });
-  return Response.json({ ok: true, servicio: 'WhatsApp de TaListo!', configurado: whatsappConfigurado() }, { status: u.searchParams.has('hub.mode') ? 403 : 200 });
+  return Response.json({ ok: true, servicio: `WhatsApp de ${marcaDeRequest(request).nombre}`, configurado: whatsappConfigurado() }, { status: u.searchParams.has('hub.mode') ? 403 : 200 });
 }
 
 export async function POST(request) {

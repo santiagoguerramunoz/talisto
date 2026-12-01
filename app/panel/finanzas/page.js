@@ -17,6 +17,7 @@ import { faltaTabla } from '@/lib/sql';
 import { esPro } from '@/lib/planes';
 import BloqueoPlan from '@/components/BloqueoPlan';
 import { useRouter } from 'next/navigation';
+import { useMarca } from '@/components/MarcaContexto';
 
 const MESES_GRAFICO = 6;
 const corto = (mes) => MESES[mes - 1].slice(0, 3);
@@ -212,6 +213,7 @@ function FinanzasFree() {
 }
 
 function FinanzasPro() {
+  const marcaApp = useMarca();
   const { profesional } = usePanel();
   const { ajustes } = useAjustes(profesional.id);
   const [periodo, setPeriodo] = useState(() => {
@@ -372,7 +374,7 @@ function FinanzasPro() {
                   valor={pesos(r.turnos.total, { decimales: false })}
                 />
                 {r.visitas.cantidad > 0 && (
-                  <Fila icono="escudo" color="#4fe0b6" titulo="Visitas por TaListo!" detalle={`${r.visitas.cantidad} · lo que te queda después de la comisión`} valor={pesos(r.visitas.total, { decimales: false })} />
+                  <Fila icono="escudo" color="#4fe0b6" titulo={`Visitas por ${marcaApp.nombre}`} detalle={`${r.visitas.cantidad} · lo que te queda después de la comisión`} valor={pesos(r.visitas.total, { decimales: false })} />
                 )}
               </div>
               {r.presupuestos.iva > 0 && (

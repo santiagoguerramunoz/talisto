@@ -1,6 +1,7 @@
 // Manda la orden de compra al sistema del proveedor (si recibe pedidos por API).
 import { clienteUsuario, hayServicio, supabaseAdmin } from '@/lib/servidor';
 import { encabezadoClave, esUuid, traer } from '@/lib/servidorProveedores';
+import { marcaDeRequest } from '@/lib/marca';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -31,7 +32,7 @@ export async function POST(request) {
 
   const pedido = {
     tipo: 'orden_de_compra',
-    origen: 'TaListo!',
+    origen: marcaDeRequest(request).nombre,
     id: orden.id,
     numero: orden.numero,
     fecha: orden.fecha,

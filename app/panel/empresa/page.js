@@ -12,6 +12,7 @@ import { esPro } from '@/lib/planes';
 import { PERMISOS, PLANTILLAS_ROL, TEXTO_PERMISO, linkInvitacion, textoInvitacion } from '@/lib/empresa';
 import { qrSvg } from '@/lib/qr';
 import { mensajeError } from '@/lib/util';
+import { useMarca } from '@/components/MarcaContexto';
 
 const fecha = (iso) => new Date(iso).toLocaleDateString('es-UY', { day: 'numeric', month: 'short' });
 
@@ -51,6 +52,7 @@ function ElegirRoles({ roles, elegidos, onCambiar }) {
 
 // QR y formas de mandar la invitación
 function Compartir({ invitacion, empresa, onCerrar }) {
+  const marcaApp = useMarca();
   const link = linkInvitacion(invitacion.codigo);
   const texto = textoInvitacion(empresa, link);
   const svg = useMemo(() => qrSvg(link), [link]);
@@ -70,7 +72,7 @@ function Compartir({ invitacion, empresa, onCerrar }) {
       <div className="space-y-4 p-5">
         <p className="text-sm text-tinta-300">
           {invitacion.email ? (
-            <>Solo la puede usar <b className="text-tinta-100">{invitacion.email}</b>. Si entra a TaListo! con ese email, también la ve al abrir la app.</>
+            <>Solo la puede usar <b className="text-tinta-100">{invitacion.email}</b>. Si entra a {marcaApp.nombre} con ese email, también la ve al abrir la app.</>
           ) : (
             <>Que la persona escanee el QR con la cámara del celular. Sirve para <b className="text-tinta-100">una sola cuenta</b>.</>
           )}
@@ -81,7 +83,7 @@ function Compartir({ invitacion, empresa, onCerrar }) {
           <a className="btn btn-menta" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">
             <Icon name="whatsapp" /> WhatsApp
           </a>
-          <a className="btn btn-sec" href={`mailto:${invitacion.email || ''}?subject=${encodeURIComponent(`Invitación a ${empresa} en TaListo!`)}&body=${encodeURIComponent(texto)}`}>
+          <a className="btn btn-sec" href={`mailto:${invitacion.email || ''}?subject=${encodeURIComponent(`Invitación a ${empresa} en ${marcaApp.nombre}`)}&body=${encodeURIComponent(texto)}`}>
             Email
           </a>
           <button type="button" className="btn btn-sec" onClick={copiar}>{copiado ? 'Copiado ✓' : 'Copiar link'}</button>
@@ -323,6 +325,7 @@ function CrearEmpresa({ onCreada, nombreSugerido, business = false }) {
 }
 
 export default function Empresa() {
+  const marcaApp = useMarca();
   const { yo, empresa: enEmpresa, permisos, espacios, planPersonal, recargar } = usePanel();
   const ctxEquipo = useContextoEquipo();
   const empresaId = enEmpresa && (permisos || []).includes('equipo') ? enEmpresa.id : espacios?.miEmpresa?.id || null;
@@ -412,7 +415,7 @@ export default function Empresa() {
             {!info.activa && <p className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">La cuenta principal no tiene un plan Pro o Business activo: el equipo no puede entrar hasta que se renueve.</p>}
             {info.activa && info.fuera_de_cupo > 0 && (
               <p className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">
-                Tu plan permite {info.cupo} colaboradores y tenés {info.cupo + info.fuera_de_cupo} activos: {info.fuera_de_cupo === 1 ? 'el último que se sumó no puede entrar' : `los últimos ${info.fuera_de_cupo} que se sumaron no pueden entrar`}. Bloqueá o quitá a alguien, o pedile más lugar a TaListo!.
+                Tu plan permite {info.cupo} colaboradores y tenés {info.cupo + info.fuera_de_cupo} activos: {info.fuera_de_cupo === 1 ? 'el último que se sumó no puede entrar' : `los últimos ${info.fuera_de_cupo} que se sumaron no pueden entrar`}. Bloqueá o quitá a alguien, o pedile más lugar a {marcaApp.nombre}.
               </p>
             )}
 
@@ -437,7 +440,7 @@ export default function Empresa() {
                   <Icon name="mas" /> Invitar
                 </button>
               </div>
-              {lleno && <p className="mb-2 rounded-xl bg-navy-850 p-3 text-xs text-tinta-300">Llegaste al máximo de {info.cupo} colaboradores de tu plan. {info.plan === 'pro' ? 'Con Business tenés más lugar, o ' : 'Para sumar más, '}pedíselo a TaListo!.</p>}
+              {lleno && <p className="mb-2 rounded-xl bg-navy-850 p-3 text-xs text-tinta-300">Llegaste al máximo de {info.cupo} colaboradores de tu plan. {info.plan === 'pro' ? 'Con Business tenés más lugar, o ' : 'Para sumar más, '}pedíselo a {marcaApp.nombre}.</p>}
               {equipo.length === 0 ? (
                 <p className="tarjeta p-4 text-sm text-tinta-400">Todavía no sumaste a nadie. Tocá <b>Invitar</b> y mandá la invitación por WhatsApp, email o QR.</p>
               ) : (

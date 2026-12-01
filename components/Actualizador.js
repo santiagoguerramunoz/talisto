@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useMarca } from '@/components/MarcaContexto';
 
 const VERSION = process.env.NEXT_PUBLIC_VERSION || 'dev';
 const CADA_MS = 5 * 60 * 1000;
@@ -12,6 +13,7 @@ const CADA_MS = 5 * 60 * 1000;
  * - detecta cuando hay una versión nueva publicada y la carga sola.
  */
 export default function Actualizador() {
+  const marcaApp = useMarca();
   const [hayNueva, setHayNueva] = useState(false);
 
   useEffect(() => {
@@ -78,7 +80,7 @@ export default function Actualizador() {
   return (
     <div className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[2000] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-menta-500/40 bg-navy-900 px-4 py-3 shadow-2xl">
       <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-menta-400" />
-      <p className="flex-1 text-sm font-semibold">Hay una versión nueva de TaListo!</p>
+      <p className="flex-1 text-sm font-semibold">Hay una versión nueva de {marcaApp.nombre}</p>
       <button onClick={() => window.location.reload()} className="btn btn-menta px-3 py-1.5 text-sm">
         Actualizar
       </button>

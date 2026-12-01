@@ -15,6 +15,7 @@ import { ESTADOS, linkWhatsapp, mensajeError } from '@/lib/util';
 import { hhmm, useEquipoAsignable, useVeImportes } from '@/lib/equipo';
 import { avisar } from '@/lib/avisos';
 import { esBusiness } from '@/lib/planes';
+import { useMarca } from '@/components/MarcaContexto';
 
 function sumarMinutos(hora, n) {
   const total = Math.min(minutos(hora) + n, 23 * 60 + 59);
@@ -39,6 +40,7 @@ export default function FormTurno({
   inicial,
   equipo: equipoProp = null,
 }) {
+  const marcaApp = useMarca();
   const panel = usePanel();
   const equipoPanel = useEquipoAsignable();
   const equipo = equipoProp || equipoPanel;
@@ -450,7 +452,7 @@ export default function FormTurno({
         )}
 
         {esVisitaApp && (
-          <p className="rounded-xl bg-menta-500/10 p-3 text-sm text-menta-300">Visita técnica reservada por TaListo!</p>
+          <p className="rounded-xl bg-menta-500/10 p-3 text-sm text-menta-300">Visita técnica reservada por {marcaApp.nombre}</p>
         )}
 
         {whatsapp && (

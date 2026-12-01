@@ -1,6 +1,7 @@
 // TaListo! Match: arma el pago de Mercado Pago (Checkout Pro) de una operación del cliente.
 // El importe sale de la base (nunca del navegador) y el pago se confirma solo con el aviso de Mercado Pago.
 import { clienteUsuario, mp, mpConfigurado, origenDe, supabaseAdmin } from '@/lib/servidor';
+import { marcaDeRequest } from '@/lib/marca';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,7 @@ export async function POST(request) {
   const { data: op, error } = await db.rpc('operacion_a_pagar', { p_op: operacion });
   if (error) return responder({ error: error.message }, 400);
   if (!mpConfigurado()) {
-    return responder({ error: 'Los pagos con Mercado Pago todavía no están activos en TaListo!. Probá más tarde.' }, 503);
+    return responder({ error: `Los pagos con Mercado Pago todavía no están activos en ${marcaDeRequest(request).nombre}. Probá más tarde.` }, 503);
   }
 
   const origen = origenDe(request);
@@ -25,7 +26,7 @@ export async function POST(request) {
     const pref = await mp('/checkout/preferences', {
       method: 'POST',
       body: {
-        items: [{ id: op.id, title: op.titulo, description: `TaListo! Match · ${op.profesional || 'el primero disponible'}`, quantity: 1, unit_price: Number(op.importe), currency_id: 'UYU' }],
+        items: [{ id: op.id, title: op.titulo, description: `${marcaDeRequest(request).nombre} Match · ${op.profesional || 'el primero disponible'}`, quantity: 1, unit_price: Number(op.importe), currency_id: 'UYU' }],
         external_reference: `match:${op.id}`,
         payer: op.email ? { email: op.email } : undefined,
         back_urls: { success: volver('ok'), failure: volver('error'), pending: volver('pendiente') },
