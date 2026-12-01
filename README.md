@@ -158,6 +158,15 @@ En **Perfil** te aparece el botón **Admin** (o entrá a `/admin`).
 - Lo hace quien tiene el permiso de agendar tickets. Comparte el **tope por mes** con los comprobantes y las lecturas que fallan no cuentan. De cada lectura se guarda quién y cuándo; los datos quedan solo en los tickets cargados.
 - Usa la misma clave `GEMINI_API_KEY`. Ojo: en el uso gratis Google pide no mandar datos personales o confidenciales, y las órdenes traen nombre, dirección y teléfono de los clientes finales. Para usarla con órdenes reales conviene activar la facturación en AI Studio (misma clave, sin cambiar nada acá): así Google no usa esos datos para mejorar sus productos.
 
+### Correo de órdenes con IA (SQL 32, se contrata aparte)
+
+- Cada cuenta tiene su dirección, por ejemplo `instaluy@ordenes.taok.uy` (se elige en **Trabajos B2B → Correo de órdenes**, `/panel/correo`). Los clientes B2B mandan ahí la orden (PDF, foto o el texto del mail) o la reenvía la propia cuenta, y la IA la carga sola como **ticket pendiente**, con la tarifa del cliente. Llega un aviso a quienes agendan tickets.
+- **De qué cliente B2B es**: por quién la manda (el email del cliente o los remitentes que se cargan en esa pantalla, una dirección o un dominio entero como `@gamma.com.uy`); si no, por el nombre que lee la IA; si no, el cliente por defecto (o el único). Con *Solo remitentes conocidos* lo demás queda rechazado.
+- Igual que la carga con IA a mano: **no inventa códigos**, la dirección se ubica en el mapa solo si se encuentra la puerta, un mail nunca se carga dos veces y un ticket con el mismo nº del mismo cliente no se repite. Si la orden no trae fecha queda para el día que llegó, con una nota.
+- **Se cobra aparte** en cualquier plan (Free, Pro o Business): suscripción propia de Mercado Pago (`external_reference` `correo:<cuenta>`), la contrata la cuenta principal. Precio y tope de mails por mes en `/admin` → Planes Pro y Business (por defecto UYU 290 y 300 mails). El admin lo regala desde `/admin/correo`.
+- **Cómo llega el mail**: el subdominio `ordenes.taok.uy` apunta (MX) a **Resend** (recepción de mails, gratis hasta 3.000 por mes). En Resend, el dominio `ordenes.taok.uy` con *Receiving* y un webhook a `https://www.taok.uy/api/correo/entrante` con el evento `email.received`. En Vercel: `RESEND_API_KEY` y `RESEND_WEBHOOK_SECRET` (el *Signing secret* del webhook). Las direcciones no son buzones: no tienen costo por cuenta.
+- El mail se anota enseguida (si la base falla, Resend lo reintenta) y la lectura con IA sigue después de contestar. Usa la misma `GEMINI_API_KEY`.
+
 ### Listas de precios en PDF con IA (Pro y Business)
 
 - En la ficha del proveedor, **Lista de precios** → *Leer PDF o fotos con IA*. Hasta 80 páginas o 30 fotos.

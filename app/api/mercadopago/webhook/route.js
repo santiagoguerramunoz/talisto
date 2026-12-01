@@ -1,4 +1,4 @@
-import { aplicarPagoMatch, aplicarSuscripcion, firmaValida, mp, mpConfigurado, origenDe } from '@/lib/servidor';
+import { aplicarPagoMatch, aplicarSuscripcion, aplicarSuscripcionCorreo, firmaValida, mp, mpConfigurado, origenDe } from '@/lib/servidor';
 import { enviarPendientes } from '@/lib/whatsappServidor';
 import { marcaDeRequest } from '@/lib/marca';
 
@@ -18,7 +18,10 @@ export async function POST(request) {
 
   try {
     if (tipo === 'subscription_preapproval' || tipo === 'preapproval') {
-      await aplicarSuscripcion(await mp(`/preapproval/${id}`));
+      // plan (usuario:plan) o correo de órdenes (correo:cuenta): cada una ignora lo que no es suyo
+      const pre = await mp(`/preapproval/${id}`);
+      await aplicarSuscripcion(pre);
+      await aplicarSuscripcionCorreo(pre);
     } else if (tipo === 'payment') {
       // TaListo! Match: el estado real del pago se consulta siempre a Mercado Pago
       const pago = await mp(`/v1/payments/${id}`);
@@ -27,7 +30,11 @@ export async function POST(request) {
       await enviarPendientes(origenDe(request)).catch(() => 0);
     } else if (tipo === 'subscription_authorized_payment' || tipo === 'authorized_payment') {
       const pago = await mp(`/authorized_payments/${id}`);
-      if (pago?.preapproval_id) await aplicarSuscripcion(await mp(`/preapproval/${pago.preapproval_id}`));
+      if (pago?.preapproval_id) {
+        const pre = await mp(`/preapproval/${pago.preapproval_id}`);
+        await aplicarSuscripcion(pre);
+        await aplicarSuscripcionCorreo(pre);
+      }
     }
   } catch (e) {
     console.error('Webhook Mercado Pago', tipo, id, e.message);
