@@ -1,13 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Logo from '@/components/Logo';
 import Icon from '@/components/Icon';
 import AvisoConfiguracion from '@/components/AvisoConfiguracion';
 import BotonInstalar from '@/components/BotonInstalar';
+import { useMarca } from '@/components/MarcaContexto';
 import { supabase } from '@/lib/supabase';
 import { rutaSegunPerfil } from '@/lib/sesion';
+import { qrSvg } from '@/lib/qr';
 
 const PUNTOS = [
   { icono: 'agenda', titulo: 'Tu agenda en orden', texto: 'Días, horarios y clientes fijos. Lo que se repite se carga una sola vez.' },
@@ -19,6 +21,9 @@ const PUNTOS = [
 export default function Inicio() {
   const [destino, setDestino] = useState(null);
   const [whatsapp, setWhatsapp] = useState('');
+  const marcaApp = useMarca();
+  const linkWhatsapp = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Hola, necesito un técnico')}` : '';
+  const qrWhatsapp = useMemo(() => (linkWhatsapp ? qrSvg(linkWhatsapp) : ''), [linkWhatsapp]);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -63,14 +68,27 @@ export default function Inicio() {
           </Link>
         </div>
         {whatsapp && (
-          <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent('Hola, necesito un técnico')}`} target="_blank" rel="noopener noreferrer"
-            className="mt-4 flex max-w-md items-center gap-3 rounded-2xl border border-[#25d366]/40 bg-[#25d366]/10 p-3.5">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#25d366] text-white"><Icon name="whatsapp" /></span>
-            <span className="min-w-0 text-sm">
-              <b className="block">Pedí un técnico por WhatsApp</b>
-              <span className="text-tinta-300">Sin bajar nada: te hacemos unas preguntas y te conseguimos el primero disponible.</span>
-            </span>
-          </a>
+          <div className="mt-4 flex max-w-xl items-stretch gap-3">
+            <a href={linkWhatsapp} target="_blank" rel="noopener noreferrer"
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-[#25d366]/40 bg-[#25d366]/10 p-3.5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#25d366] text-white"><Icon name="whatsapp" /></span>
+              <span className="min-w-0 text-sm">
+                <b className="block">Pedí un técnico por WhatsApp</b>
+                <span className="text-tinta-300">Sin bajar nada: te hacemos unas preguntas y te conseguimos el primero disponible.</span>
+                {marcaApp.whatsapp && (
+                  <span className="mt-1 block text-tinta-300">
+                    Buscanos en WhatsApp como <b className="text-[#25d366]">@{marcaApp.whatsapp}</b>
+                  </span>
+                )}
+              </span>
+            </a>
+            {/* En la compu: QR para escanear con el celular */}
+            <figure className="hidden shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white p-2 md:flex">
+              <div className="h-24 w-24 [&>svg]:h-full [&>svg]:w-full" aria-label="Código QR para escribirnos por WhatsApp" role="img"
+                dangerouslySetInnerHTML={{ __html: qrWhatsapp }} />
+              <figcaption className="text-[10px] font-semibold text-navy-900">Escaneá con el celular</figcaption>
+            </figure>
+          </div>
         )}
         <div className="mt-6 max-w-md">
           <BotonInstalar variante="tarjeta" />
