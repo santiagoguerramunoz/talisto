@@ -233,6 +233,8 @@ En **Perfil** te aparece el botón **Admin** (o entrá a `/admin`).
 - **Producción del equipo** (`/panel/equipo/produccion`): por período, los tiempos de cada servicio (del cronómetro Iniciar / Finalizar) y la comparativa entre las personas: trabajos, horas, promedio por trabajo, puestas equivalentes, puestas por hora, suspendidos e importe (solo con Importes). Se baja en Excel.
 - **Roles sin importes** (SQL 31): los precios e importes de los trabajos los ve y los pone solo la cuenta principal o quien tiene **Importes**. El rol **Encargado** (agenda, agendar tickets y trabajar) crea y edita tickets con puestas, MOE y materiales; la base pone el precio del cliente y conserva los precios que ya había. *Agendar tickets* ya no da acceso a Finanzas. En el editor de roles hay plantillas (Encargado, Operario, Administración, Ventas) para partir de una.
 - **Pruebas**: `supabase/pruebas/31_roles_sin_importes_pruebas.sql` (6 grupos). No guarda nada.
+- **Registro de cada día desde el ticket** (SQL 34): si un ticket B2B pasa a otro día desde su formulario (*Sigue otro día*), la base deja en la agenda el registro del día trabajado, con el horario del cronómetro y lo que se hizo, igual que al cerrar desde *Mis tickets*. También se puede dejar *pendiente de coordinar*. Al correrlo recupera los días que se habían trabajado y no quedaron registrados.
+- **Pruebas**: `supabase/pruebas/34_jornadas_desde_el_ticket_pruebas.sql` (4 grupos). No guarda nada.
 - **Próximas etapas**: 2) trabajo con garantía (presupuesto en TaListo!, pago, comisión del 5 %, garantía y reclamos del trabajo); 3) panel de Match con indicadores y dinero, estadísticas de usuarios y actividad (DAU/WAU/MAU, uso por funcionalidad, cronología por usuario) y embudo de conversión.
 
 ### 17. Seguridad

@@ -69,6 +69,7 @@ function formDesde(orden, empresas, inicial) {
       tiempos: Array.isArray(orden.tiempos) ? orden.tiempos : [],
       minutos_manual: orden.minutos_manual ?? null,
       nota_estado: orden.nota_estado || '',
+      continuar_pendiente: !!orden.continuar_pendiente,
       asignado_a: orden.asignado_a || '',
       cerrado_por: orden.cerrado_por || null,
       cerrado_en: orden.cerrado_en || null,
@@ -103,6 +104,7 @@ function formDesde(orden, empresas, inicial) {
     tiempos: [],
     minutos_manual: null,
     nota_estado: '',
+    continuar_pendiente: false,
     asignado_a: inicial?.asignado_a || '',
   };
 }
@@ -242,8 +244,10 @@ export default function FormTrabajoB2B({ abierto, onCerrar, onGuardado, profesio
       estado: f.estado,
       tiempos,
       minutos_manual: f.minutos_manual,
-      nota_estado: f.estado === 'suspendido' ? f.nota_estado?.trim() || null : null,
+      nota_estado: f.estado === 'suspendido' || f.estado === 'multidia' ? f.nota_estado?.trim() || null : null,
     };
+    // Multi día "pendiente de coordinar" (SQL 30): solo se manda si está o estaba
+    if (f.continuar_pendiente || orden?.continuar_pendiente) fila.continuar_pendiente = f.estado === 'multidia' && !!f.continuar_pendiente;
     // Teléfono del cliente final (SQL 11): solo se manda si hay algo que guardar
     if ((f.telefono_contacto || '').trim() || orden?.telefono_contacto) fila.telefono_contacto = (f.telefono_contacto || '').trim().slice(0, 40) || null;
     // Código Bykom (SQL 17): solo se manda si hay algo que guardar
@@ -308,10 +312,25 @@ export default function FormTrabajoB2B({ abierto, onCerrar, onGuardado, profesio
       return guardar({ estado: 'suspendido', tiempos: cerrarTiempos(form.tiempos, ahora), nota_estado: datos.motivo || '' }, { cerrar: false });
     }
     if (accion === 'otro_dia') {
-      return guardar(
-        { estado: 'multidia', tiempos: cerrarTiempos(form.tiempos, ahora), fecha: datos.fecha, fecha_inicio: form.fecha_inicio || form.fecha },
+      // La base deja en la agenda el registro del día trabajado (SQL 34)
+      const ok = await guardar(
+        {
+          estado: 'multidia',
+          tiempos: cerrarTiempos(form.tiempos, ahora),
+          fecha: datos.fecha || form.fecha,
+          fecha_inicio: form.fecha_inicio || form.fecha,
+          continuar_pendiente: !datos.fecha,
+          nota_estado: datos.avance || '',
+        },
         { cerrar: false }
       );
+      if (ok)
+        setAviso(
+          datos.fecha
+            ? `Quedó en la agenda lo trabajado hoy. Sigue el ${datos.fecha.split('-').reverse().join('/')}.`
+            : 'Quedó en la agenda lo trabajado hoy, pendiente de coordinar la continuación.'
+        );
+      return ok;
     }
     if (accion === 'reabrir') return guardar({ estado: 'pendiente' }, { cerrar: false });
     if (accion === 'corregir') return guardar({ minutos_manual: datos.minutos }, { cerrar: false });

@@ -31,6 +31,8 @@ export default function ControlTiempo({ trabajo, onAccion, ocupado = false }) {
   const [paso, setPaso] = useState(null); // null | 'elegir' | 'suspender' | 'otro_dia' | 'corregir'
   const [motivo, setMotivo] = useState('');
   const [otroDia, setOtroDia] = useState(() => fechaISO(sumarDias(new Date(), 1)));
+  const [sinFecha, setSinFecha] = useState(false); // multi día: todavía no se puede coordinar cuándo se sigue
+  const [avance, setAvance] = useState('');
   const [corregido, setCorregido] = useState('');
 
   useEffect(() => {
@@ -42,6 +44,8 @@ export default function ControlTiempo({ trabajo, onAccion, ocupado = false }) {
     if (ok !== false) {
       setPaso(null);
       setMotivo('');
+      setAvance('');
+      setSinFecha(false);
     }
   };
 
@@ -135,13 +139,35 @@ export default function ControlTiempo({ trabajo, onAccion, ocupado = false }) {
 
       {paso === 'otro_dia' && (
         <div className="mt-3 space-y-2">
+          <label className="etiqueta" htmlFor="ct-avance">¿Qué se hizo hoy?</label>
+          <textarea id="ct-avance" rows={2} className="campo" value={avance} onChange={(e) => setAvance(e.target.value)} placeholder="Opcional · ej. Cableado listo, faltan las cámaras" />
           <label className="etiqueta" htmlFor="ct-dia">Orden multi día: ¿qué día seguís?</label>
-          <input id="ct-dia" type="date" className="campo" value={otroDia} min={fechaISO(new Date())} onChange={(e) => e.target.value && setOtroDia(e.target.value)} />
-          <p className="text-xs text-tinta-400">El tiempo se va sumando. El trabajo aparece en la agenda ese día.</p>
+          <input
+            id="ct-dia"
+            type="date"
+            className="campo"
+            value={otroDia}
+            min={fechaISO(sumarDias(new Date(), 1))}
+            disabled={sinFecha}
+            onChange={(e) => e.target.value && setOtroDia(e.target.value)}
+          />
+          <label className="flex items-center gap-2.5 text-sm">
+            <input type="checkbox" className="h-5 w-5 accent-[#5aa9e6]" checked={sinFecha} onChange={(e) => setSinFecha(e.target.checked)} />
+            Todavía no se puede coordinar
+          </label>
+          <p className="text-xs text-tinta-400">
+            El tiempo se va sumando. Hoy queda en la agenda el registro de lo trabajado y el trabajo aparece el día que sigue
+            {sinFecha ? ' (o arriba de la agenda, como pendiente de coordinar)' : ''}.
+          </p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className="btn btn-sec" onClick={() => setPaso('elegir')}>Volver</button>
-            <button type="button" className="btn btn-menta" onClick={() => accion('otro_dia', { fecha: otroDia })} disabled={ocupado}>
-              Pasar a ese día
+            <button
+              type="button"
+              className="btn btn-menta"
+              onClick={() => accion('otro_dia', { fecha: sinFecha ? null : otroDia, avance: avance.trim() })}
+              disabled={ocupado || (!sinFecha && !otroDia)}
+            >
+              {sinFecha ? 'Dejar pendiente' : 'Pasar a ese día'}
             </button>
           </div>
         </div>
