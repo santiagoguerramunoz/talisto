@@ -293,7 +293,7 @@ export default function MisTickets({ onVerAgenda }) {
   const enCurso = lista.find((i) => i.estado === 'en_curso');
   const esHoy = esMismoDia(fecha, new Date());
   const conMateriales = (item) => (usaStock && item?.tipo !== 'relevamiento' ? () => setAbierto({ que: 'materiales', item }) : null);
-  const conCotizar = (item) => (item && item.estado !== 'finalizado' ? () => setAbierto({ que: 'cotizar', item }) : null);
+  const conCotizar = (item) => (item ? () => setAbierto({ que: 'cotizar', item }) : null);
   const it = abierto?.item;
 
   return (

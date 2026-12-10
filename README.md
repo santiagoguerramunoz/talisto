@@ -235,6 +235,8 @@ En **Perfil** te aparece el botón **Admin** (o entrá a `/admin`).
 - **Pruebas**: `supabase/pruebas/31_roles_sin_importes_pruebas.sql` (6 grupos). No guarda nada.
 - **Registro de cada día desde el ticket** (SQL 34): si un ticket B2B pasa a otro día desde su formulario (*Sigue otro día*), la base deja en la agenda el registro del día trabajado, con el horario del cronómetro y lo que se hizo, igual que al cerrar desde *Mis tickets*. También se puede dejar *pendiente de coordinar*. Al correrlo recupera los días que se habían trabajado y no quedaron registrados.
 - **Pruebas**: `supabase/pruebas/34_jornadas_desde_el_ticket_pruebas.sql` (4 grupos). No guarda nada.
+- **Recomendar para cotizar al cerrar** (SQL 35): al cerrar un trabajo (técnico en *Mis tickets*, o en el formulario del ticket) se puede dejar qué conviene cotizar a futuro, por ejemplo "una fuente de 12V 8A nueva". Le llega como aviso (campanita y push) al **vendedor del cliente**, con lo que hizo el técnico, y queda en Presupuestos → *Pedidos de cotización* para armar el presupuesto. El vendedor se elige en la ficha del cliente; sin vendedor, les llega a todos los que tienen Presupuestos.
+- **Pruebas**: `supabase/pruebas/35_cotizar_al_cerrar_pruebas.sql` (4 grupos). No guarda nada.
 - **Próximas etapas**: 2) trabajo con garantía (presupuesto en TaListo!, pago, comisión del 5 %, garantía y reclamos del trabajo); 3) panel de Match con indicadores y dinero, estadísticas de usuarios y actividad (DAU/WAU/MAU, uso por funcionalidad, cronología por usuario) y embudo de conversión.
 
 ### 17. Seguridad

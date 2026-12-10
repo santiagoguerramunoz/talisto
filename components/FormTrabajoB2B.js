@@ -196,7 +196,7 @@ export default function FormTrabajoB2B({ abierto, onCerrar, onGuardado, profesio
    */
   async function guardar(cambios = {}, { cerrar = true } = {}) {
     setError('');
-    const f = { ...form, ...cambios };
+    let f = { ...form, ...cambios };
     if (!f.empresa_id) {
       setError('Elegí el cliente B2B.');
       return false;
@@ -287,6 +287,25 @@ export default function FormTrabajoB2B({ abierto, onCerrar, onGuardado, profesio
     }
     avisar();
     onGuardado?.();
+    // Recomendación para cotizar a futuro: le llega a Ventas con lo realizado (SQL 35)
+    const queCotizar = (f.cotizar || '').trim();
+    if (queCotizar && (f.estado === 'finalizado' || f.estado === 'multidia')) {
+      const { error: errCot } = await supabase.rpc('pedir_cotizacion', {
+        p_cuenta: profesionalId,
+        p_tipo: 'ticket',
+        p_trabajo: data.id,
+        p_items: [],
+        p_nota: queCotizar,
+      });
+      if (errCot) {
+        setForm({ ...f, id: data.id, tiempos, ticketOriginal: ticket });
+        setError(`Se guardó el ticket, pero no salió el pedido de cotización: ${mensajeError(errCot)}. Tocá Guardar para reintentar.`);
+        return false;
+      }
+      avisar();
+      f = { ...f, cotizar: '' };
+      if (!cerrar) setAviso('Se le pidió la cotización a Ventas.');
+    }
     if (cerrar) onCerrar();
     else setForm({ ...f, id: data.id, tiempos, ticketOriginal: ticket });
     return true;
@@ -494,6 +513,21 @@ export default function FormTrabajoB2B({ abierto, onCerrar, onGuardado, profesio
           <label className="etiqueta" htmlFor="o-real">Detalle de lo realizado</label>
           <textarea id="o-real" rows={3} className="campo" value={form.realizado} onChange={(e) => cambiar('realizado', e.target.value)} placeholder="Esto va a la planilla de liquidación" />
         </div>
+        {(form.estado === 'finalizado' || form.estado === 'multidia') && (
+          <div>
+            <label className="etiqueta" htmlFor="o-cotizar">Recomendar para cotizar</label>
+            <textarea
+              id="o-cotizar"
+              rows={2}
+              className="campo"
+              value={form.cotizar || ''}
+              onChange={(e) => cambiar('cotizar', e.target.value)}
+              maxLength={1000}
+              placeholder="Opcional · ej. Se recomienda cotizar una fuente de 12V 8A nueva"
+            />
+            <p className="mt-1 text-xs text-tinta-400">Al guardar le llega a Ventas como aviso, con el detalle de lo realizado.</p>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-2">
           <Contador etiqueta="Puestas" ayuda="Dispositivo con hasta 15 m de cable" valor={form.acondicionamientos} onChange={(v) => cambiar('acondicionamientos', v)} />

@@ -26,13 +26,17 @@ export default function PedidosCotizacion({ cuenta, ajustes, onCambio }) {
   const ref = useRef(null);
 
   const cargar = useCallback(async () => {
-    const { data, error: err } = await supabase
-      .from('cotizaciones_pedidas')
-      .select('id, numero, orden_id, turno_id, cliente_id, titulo, direccion, items, nota, creado_por_nombre, creado_en, clientes(nombre, es_empresa)')
-      .eq('profesional_id', cuenta)
-      .eq('estado', 'pendiente')
-      .order('creado_en', { ascending: true })
-      .limit(50);
+    const consulta = (campos) =>
+      supabase
+        .from('cotizaciones_pedidas')
+        .select(`id, numero, orden_id, turno_id, cliente_id, titulo, direccion, items, nota, ${campos}creado_por_nombre, creado_en, clientes(nombre, es_empresa)`)
+        .eq('profesional_id', cuenta)
+        .eq('estado', 'pendiente')
+        .order('creado_en', { ascending: true })
+        .limit(50);
+    // la resolución del técnico viene del SQL 35
+    let { data, error: err } = await consulta('resolucion, ');
+    if (err?.code === '42703' || err?.code === 'PGRST204') ({ data, error: err } = await consulta(''));
     if (err) {
       if (!sinTabla(err)) setError(mensajeError(err));
       return;
@@ -52,7 +56,9 @@ export default function PedidosCotizacion({ cuenta, ajustes, onCambio }) {
   async function armar(c) {
     setError('');
     setOcupado(c.id);
-    const items = (c.items || []).map((i) => ({ item: i.tipo === 'tarea' ? `Mano de obra: ${i.descripcion}` : i.descripcion, cantidad: i.cantidad, unidad: i.tipo === 'tarea' ? 'tarea' : i.unidad }));
+    let items = (c.items || []).map((i) => ({ item: i.tipo === 'tarea' ? `Mano de obra: ${i.descripcion}` : i.descripcion, cantidad: i.cantidad, unidad: i.tipo === 'tarea' ? 'tarea' : i.unidad }));
+    // pedido de solo texto (al cerrar un trabajo): queda como primer renglón para completar
+    if (!items.length && c.nota) items = [{ item: c.nota.slice(0, 200), cantidad: 1, unidad: 'u' }];
     const { data, error: err } = await supabase
       .from('presupuestos')
       .insert(
@@ -111,7 +117,7 @@ export default function PedidosCotizacion({ cuenta, ajustes, onCambio }) {
                     <b className={b2b ? 'text-[#8cc8ff]' : 'text-violet-200'}>{b2b ? 'B2B' : 'B2C'}</b> · Pedido Nº {c.numero} · {c.creado_por_nombre || 'Equipo'} · {haceRato(c.creado_en)}
                   </span>
                   <b className="block truncate">{c.titulo || 'Trabajo'}</b>
-                  <span className="block truncate text-sm text-tinta-300">{(c.items || []).map((i) => i.descripcion).join(' · ')}</span>
+                  <span className="block truncate text-sm text-tinta-300">{(c.items || []).map((i) => i.descripcion).join(' · ') || c.nota}</span>
                 </span>
                 <Icon name={ver ? 'arriba' : 'abajo'} className="mt-1 h-4 w-4 shrink-0 text-tinta-400" />
               </button>
@@ -123,6 +129,13 @@ export default function PedidosCotizacion({ cuenta, ajustes, onCambio }) {
                       {c.direccion}
                     </p>
                   )}
+                  {c.resolucion && (
+                    <div className="rounded-xl bg-navy-900 p-2.5 text-sm">
+                      <p className="text-[11px] font-bold uppercase text-tinta-400">Lo que hizo el técnico</p>
+                      <p className="mt-0.5 whitespace-pre-line text-tinta-200">{c.resolucion}</p>
+                    </div>
+                  )}
+                  {(c.items || []).length > 0 && (
                   <table className="w-full text-sm">
                     <tbody>
                       {(c.items || []).map((i, k) => (
@@ -136,7 +149,13 @@ export default function PedidosCotizacion({ cuenta, ajustes, onCambio }) {
                       ))}
                     </tbody>
                   </table>
-                  {c.nota && <p className="rounded-xl bg-navy-900 p-2.5 text-sm text-tinta-200">“{c.nota}”</p>}
+                  )}
+                  {c.nota && (
+                    <div className="rounded-xl border border-marca-naranja/40 bg-navy-900 p-2.5 text-sm">
+                      <p className="text-[11px] font-bold uppercase text-marca-naranja">Qué cotizar</p>
+                      <p className="mt-0.5 whitespace-pre-line text-tinta-100">{c.nota}</p>
+                    </div>
+                  )}
                   {descartando === c.id ? (
                     <div className="space-y-2">
                       <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} placeholder="¿Por qué no se cotiza? Ej. Ya está incluido en el contrato" />

@@ -99,6 +99,10 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [hecho, setHecho] = useState(null);
+  // Recomendación para cotizar a futuro: le llega a Ventas con lo que se hizo (SQL 35)
+  const [cotizar, setCotizar] = useState(false);
+  const [queCotizar, setQueCotizar] = useState('');
+  const [cerrado, setCerrado] = useState(''); // el trabajo ya se cerró y falló solo el pedido de cotización
 
   useEffect(() => {
     if (!item) return;
@@ -114,6 +118,9 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
     setDuracion(DURACIONES.reduce((a, [m]) => (Math.abs(m - d) < Math.abs(a - d) ? m : a), 60));
     setError('');
     setHecho(null);
+    setCotizar(false);
+    setQueCotizar('');
+    setCerrado('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.key, opcionInicial]);
 
@@ -121,8 +128,37 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
   const esTurno = item.rpc === 'turno';
   const resultado = opcion === 'finalizar' ? (cancelado ? 'cancelado' : 'finalizado') : opcion;
 
+  const puedeCotizar = (resultado === 'finalizado' || resultado === 'multidia') && (item.rpc === 'ticket' || item.rpc === 'turno') && !!cuenta;
+
+  // Después de cerrar: pide la cotización. Si falla, el trabajo ya quedó cerrado.
+  async function pedirCotizacion(cerradoComo) {
+    const { error: err } = await supabase.rpc('pedir_cotizacion', {
+      p_cuenta: cuenta,
+      p_tipo: item.rpc,
+      p_trabajo: item.id,
+      p_items: [],
+      p_nota: queCotizar.trim(),
+    });
+    if (err) {
+      setCerrado(cerradoComo);
+      setError(`El trabajo quedó cerrado, pero no salió el pedido de cotización: ${mensajeError(err)}`);
+      return false;
+    }
+    avisar();
+    return true;
+  }
+
   async function guardar() {
     setError('');
+    if (cerrado) {
+      // reintento: el trabajo ya está cerrado, solo falta el pedido
+      setGuardando(true);
+      const ok = await pedirCotizacion(cerrado);
+      setGuardando(false);
+      if (ok) onListo(cerrado);
+      return;
+    }
+    if (puedeCotizar && cotizar && !queCotizar.trim()) return setError('Contá qué hay que cotizar, o destildá la opción.');
     if (resultado === 'finalizado' && !texto.trim()) return setError('Contá qué hiciste y cómo quedó.');
     if (resultado === 'cancelado' && !motivo.trim()) return setError('Contá por qué no se pudo hacer.');
     if (resultado === 'suspendido' && !motivo.trim()) return setError('Poné el motivo de la suspensión.');
@@ -144,9 +180,16 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
       p_hora: resultado === 'multidia' && !sinFecha && cuando.hora ? cuando.hora : null,
       p_minutos: resultado === 'multidia' && !sinFecha && cuando.hora ? duracion : null,
     });
-    setGuardando(false);
-    if (err) return setError(mensajeError(err));
+    if (err) {
+      setGuardando(false);
+      return setError(mensajeError(err));
+    }
     avisar();
+    if (puedeCotizar && cotizar && queCotizar.trim()) {
+      const ok = await pedirCotizacion(resultado);
+      if (!ok) return setGuardando(false);
+    }
+    setGuardando(false);
     if (resultado === 'multidia' && sinFecha) return onListo('multidia');
     if (resultado === 'multidia') return setHecho({ ...cuando });
     onListo(resultado);
@@ -212,7 +255,9 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
         >
           {guardando
             ? 'Guardando…'
-            : resultado === 'finalizado'
+            : cerrado
+              ? 'Pedir la cotización de nuevo'
+              : resultado === 'finalizado'
               ? 'Cerrar como terminado'
               : resultado === 'cancelado'
                 ? 'Cerrar como cancelado'
@@ -356,6 +401,29 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
               <textarea id="ct-av" rows={2} className="campo" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={2000} placeholder="Ej. Quedó cableado el primer piso; falta el tablero." />
             </div>
             <p className="text-xs text-tinta-400">El tiempo trabajado se va sumando y hoy queda registrado en la agenda como multi día.{sinFecha ? '' : ' Después te ofrecemos avisarle al cliente por WhatsApp.'}</p>
+          </div>
+        )}
+
+        {puedeCotizar && (
+          <div className={`space-y-2 rounded-2xl border p-3 ${cotizar ? 'border-marca-naranja/60 bg-navy-850' : 'border-navy-700'}`}>
+            <label className="flex items-center gap-2.5 text-sm font-semibold">
+              <input type="checkbox" className="h-5 w-5 accent-[#ec8328]" checked={cotizar} onChange={(e) => setCotizar(e.target.checked)} disabled={!!cerrado} />
+              Recomendar algo para cotizar
+            </label>
+            {cotizar && (
+              <>
+                <textarea
+                  rows={2}
+                  className="campo"
+                  aria-label="Qué hay que cotizar"
+                  value={queCotizar}
+                  onChange={(e) => setQueCotizar(e.target.value)}
+                  maxLength={1000}
+                  placeholder="Ej. Se recomienda cotizar una fuente de 12V 8A nueva."
+                />
+                <p className="text-xs text-tinta-400">Le llega a Ventas como aviso, con lo que hiciste, para que arme el presupuesto.</p>
+              </>
+            )}
           </div>
         )}
 

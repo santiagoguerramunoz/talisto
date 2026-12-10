@@ -14,6 +14,7 @@ import { usePanel } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
 import { cargarClientes } from '@/lib/clientes';
 import SeccionEmpresa from '@/components/SeccionEmpresa';
+import VendedorDelCliente from '@/components/VendedorDelCliente';
 import { useAlVolver } from '@/lib/useAlVolver';
 import { useVeImportes } from '@/lib/equipo';
 import { indexarClientes } from '@/lib/agenda';
@@ -157,6 +158,7 @@ export default function DetalleCliente() {
         {cliente.notas && <p className="rounded-xl bg-navy-900 p-3 text-sm text-tinta-300">{cliente.notas}</p>}
 
         {'es_empresa' in cliente && <SeccionEmpresa cliente={cliente} onGuardado={cargar} />}
+        <VendedorDelCliente cliente={cliente} onGuardado={cargar} />
 
         {/* Horarios acordados */}
         <section>
