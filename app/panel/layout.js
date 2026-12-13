@@ -40,7 +40,7 @@ export default function PanelLayout({ children }) {
   // Actividad para las estadísticas del admin: solo qué sección se abrió (nunca contenido)
   useEffect(() => {
     const t = pathname === '/panel' ? 'abrio_agenda'
-      : pathname.startsWith('/panel/tickets') || pathname.startsWith('/panel/equipo') ? 'abrio_tickets'
+      : pathname.startsWith('/panel/tickets') || pathname.startsWith('/panel/equipo') || pathname.startsWith('/panel/preventivos') ? 'abrio_tickets'
       : pathname.startsWith('/panel/finanzas/stock') || pathname.startsWith('/panel/mi-stock') ? 'abrio_stock'
       : pathname.startsWith('/panel/finanzas/compras') || pathname.startsWith('/panel/finanzas/proveedores') ? 'abrio_compras'
       : pathname.startsWith('/panel/finanzas/presupuestos') ? 'abrio_presupuestos'
@@ -163,7 +163,7 @@ export default function PanelLayout({ children }) {
       {vista.pc && (
         <BarraLateral
           nav={nav}
-          activo={['/panel/equipo', '/panel/avisos', '/panel/mi-stock'].some((r) => pathname.startsWith(r)) ? '' : seccion}
+          activo={['/panel/equipo', '/panel/avisos', '/panel/mi-stock', '/panel/preventivos'].some((r) => pathname.startsWith(r)) ? '' : seccion}
           pathname={pathname}
         />
       )}

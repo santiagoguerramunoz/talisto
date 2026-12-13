@@ -11,6 +11,7 @@ import Campanita from '@/components/Campanita';
 import GenerarTicket from '@/components/GenerarTicket';
 import LeerOrdenTrabajo from '@/components/LeerOrdenTrabajo';
 import ContinuacionesPendientes, { CoordinarContinuacion, DetalleJornada } from '@/components/ContinuacionesPendientes';
+import FormPreventivo from '@/components/FormPreventivo';
 import Link from 'next/link';
 import { useEquipoAsignable, useVeImportes } from '@/lib/equipo';
 import { usePanel } from '@/components/PanelContext';
@@ -22,7 +23,8 @@ import {
 import { ESTADOS, monto } from '@/lib/util';
 import { ESTADOS_TRABAJO, esFinalizado, estadoTrabajo } from '@/lib/trabajos';
 import { useAjustes } from '@/lib/ajustes';
-import { puedeLeerOrdenes } from '@/lib/planes';
+import { esBusiness, puedeLeerOrdenes } from '@/lib/planes';
+import { generarPendientes } from '@/lib/preventivos';
 
 const HORA_PX = 64;
 const GUTTER = '3.25rem';
@@ -51,6 +53,9 @@ function AgendaCompleta({ onVerMios }) {
   const [leerOrden, setLeerOrden] = useState(false);
   const [jornadaVer, setJornadaVer] = useState(null);
   const [coordinarDesde, setCoordinarDesde] = useState(null);
+  const [nuevoPreventivo, setNuevoPreventivo] = useState(false);
+  // Mantenimiento preventivo (Business, SQL 36): quien organiza la agenda lo programa
+  const conPreventivos = esBusiness(panel.plan?.plan) && (!empresa || ['agenda', 'tickets_asignar'].some((p) => (panel.permisos || []).includes(p)));
 
   const [desde, hasta] = useMemo(() => {
     if (vista === 'dia') return [fecha, sumarDias(fecha, 1)];
@@ -59,6 +64,12 @@ function AgendaCompleta({ onVerMios }) {
   }, [vista, fecha]);
 
   const { datos, recargar } = useDatosAgenda(profesional.id, desde.getTime(), hasta.getTime());
+  // crea los tickets programados que falten (además de la tarea diaria de Supabase)
+  useEffect(() => {
+    if (!conPreventivos) return;
+    generarPendientes(profesional.id).then((n) => n > 0 && recargar());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conPreventivos, profesional.id]);
   const indice = useMemo(() => indexarClientes(datos.clientes), [datos.clientes]);
   const empresas = useMemo(() => datos.clientes.filter((c) => c.es_empresa), [datos.clientes]);
   const { ajustes } = useAjustes(profesional.id);
@@ -110,6 +121,11 @@ function AgendaCompleta({ onVerMios }) {
           <p className="flex-1 truncate px-1 font-bold">{titulo}</p>
           {!esMismoDia(fecha, new Date()) && (
             <button onClick={() => setFecha(inicioDia(new Date()))} className="chip chip-activo">Hoy</button>
+          )}
+          {conPreventivos && (
+            <Link href="/panel/preventivos" className="chip shrink-0" aria-label="Preventivos">
+              <Icon name="repetir" className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Preventivos</span>
+            </Link>
           )}
           {equipo.puedeMonitorear && equipo.disponible && (
             <Link href="/panel/equipo" className="chip shrink-0 border-[#0a84ff]/50 text-[#8cc8ff]">
@@ -179,6 +195,17 @@ function AgendaCompleta({ onVerMios }) {
             >
               <Icon name="maletin" className="h-5 w-5 text-[#8cc8ff]" /> Ticket (mantenimiento, sin presupuesto)
             </button>
+            {conPreventivos && (
+              <button
+                className="btn btn-sec shadow-xl"
+                onClick={() => {
+                  setMenuNuevo(false);
+                  setNuevoPreventivo(true);
+                }}
+              >
+                <Icon name="repetir" className="h-5 w-5 text-menta-400" /> Mantenimiento preventivo
+              </button>
+            )}
             <button
               className="btn btn-sec shadow-xl"
               onClick={() => {
@@ -232,6 +259,13 @@ function AgendaCompleta({ onVerMios }) {
         turno={modalTurno?.turno}
         inicial={modalTurno?.inicial}
         equipo={equipo}
+      />
+      <FormPreventivo
+        abierto={nuevoPreventivo}
+        cuenta={profesional.id}
+        inicial={{ modo: 'repite', fecha: fechaISO(fecha) }}
+        onCerrar={() => setNuevoPreventivo(false)}
+        onGuardado={recargar}
       />
       <FormTrabajoB2B
         abierto={!!modalOrden}
@@ -430,6 +464,7 @@ function VistaDia({ fecha, datos, indice, onEvento, onHora, nombreDe }) {
               </p>
               <p className="truncate text-xs text-tinta-300">
                 {ev.tipo === 'relevamiento' ? (ev.flexible ? 'Relevar entre ' : 'Relevar ') : ''}
+                {ev.turno?.preventivo_id ? 'Preventivo · ' : ''}
                 {textoHora(ev.ini)}–{textoHora(Math.min(ev.fin, 1439))}
                 {ev.clase === 'jornada' ? ` · ${ev.leyenda}` : ''}
                 {ev.clase === 'orden' && estadoTrabajo(ev.estado) !== 'pendiente' ? ` · ${ESTADOS_TRABAJO[estadoTrabajo(ev.estado)]?.texto}` : ''}

@@ -6,6 +6,7 @@ import Modal from './Modal';
 import Icon from './Icon';
 import DireccionRelevamiento, { UBICACION_VACIA, filaUbicacion, ubicacionMarcada } from './DireccionRelevamiento';
 import MaterialesTrabajo from './MaterialesTrabajo';
+import PlanillaTrabajo, { AvancePlanilla } from './PlanillaTrabajo';
 import { usePanel } from './PanelContext';
 import { supabase } from '@/lib/supabase';
 import { AVISO_SQL_UBICACION, consultarRelevamientos, guardarRelevamiento } from '@/lib/relevamientos';
@@ -50,6 +51,40 @@ export default function FormTurno({
   const [form, setForm] = useState(null);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  // Mantenimiento preventivo (SQL 36): planilla de control del trabajo
+  const usaPlanillas = esBusiness(panel?.plan?.plan);
+  const [planillas, setPlanillas] = useState([]);
+  const [registro, setRegistro] = useState(null);
+  const [planillaId, setPlanillaId] = useState('');
+  const [verPlanilla, setVerPlanilla] = useState(false);
+
+  useEffect(() => {
+    if (!abierto || !usaPlanillas) return undefined;
+    let vivo = true;
+    setRegistro(null);
+    setPlanillaId('');
+    supabase
+      .from('planillas')
+      .select('id, nombre, activa')
+      .eq('profesional_id', profesionalId)
+      .order('nombre')
+      .then(({ data }) => vivo && setPlanillas(data || []));
+    if (turno?.id) {
+      supabase
+        .from('preventivo_registros')
+        .select('planilla_id, nombre, resumen, respuestas')
+        .eq('turno_id', turno.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!vivo || !data) return;
+          setRegistro(data);
+          setPlanillaId(data.planilla_id || '');
+        });
+    }
+    return () => {
+      vivo = false;
+    };
+  }, [abierto, usaPlanillas, profesionalId, turno?.id]);
 
   useEffect(() => {
     if (!abierto) {
@@ -128,6 +163,8 @@ export default function FormTurno({
 
   const esRelevamiento = form.tipo === 'relevamiento';
   const esVisitaApp = form.tipo === 'visita';
+  const conValores = !!registro && Object.keys(registro.respuestas || {}).length > 0;
+  const planillasElegibles = planillas.filter((p) => p.activa || p.id === planillaId);
   const conEquipo = !!equipo?.hayEquipo && equipo.disponible;
   const asignables = conEquipo ? equipo.equipo.filter((p) => p.trabaja || p.usuario_id === form.asignado_a) : [];
   const sesiones = (turno?.tiempos || []).filter((t) => t?.inicio);
@@ -206,6 +243,17 @@ export default function FormTurno({
       return;
     }
     avisar();
+
+    const planillaAntes = registro?.planilla_id || '';
+    if (usaPlanillas && !esRelevamiento && planillaId !== planillaAntes && !conValores) {
+      const { error: errPla } = await supabase.rpc('adjuntar_planilla', { p_turno: data.id, p_planilla: planillaId || null });
+      if (errPla) {
+        setGuardando(false);
+        setError(`El turno se guardó, pero no la planilla: ${mensajeError(errPla)}`);
+        onGuardado?.();
+        return;
+      }
+    }
 
     if (esRelevamiento) {
       const { error: errRel, sinUbicacion } = await guardarRelevamiento({
@@ -447,6 +495,31 @@ export default function FormTurno({
           <textarea id="t-notas" rows={2} className="campo" value={form.notas} onChange={(e) => cambiar('notas', e.target.value)} placeholder={esRelevamiento ? 'Quién recibe, timbre, horarios de portería…' : 'Qué hay que hacer, qué llevar…'} />
         </div>
 
+        {usaPlanillas && !esRelevamiento && (registro || planillasElegibles.length > 0) && (
+          <div className="rounded-xl border border-navy-700 bg-navy-850 p-3">
+            <label className="etiqueta" htmlFor="t-planilla">Planilla de mantenimiento</label>
+            {conValores ? (
+              <>
+                <p className="text-sm font-semibold">{registro.nombre}</p>
+                <AvancePlanilla resumen={registro.resumen} className="mt-1.5" />
+              </>
+            ) : (
+              <select id="t-planilla" className="campo" value={planillaId} onChange={(e) => setPlanillaId(e.target.value)}>
+                <option value="">— Sin planilla —</option>
+                {planillasElegibles.map((p) => (
+                  <option key={p.id} value={p.id}>{p.nombre}</option>
+                ))}
+              </select>
+            )}
+            {registro && turno?.id && (
+              <button type="button" className="btn btn-sec mt-2 w-full py-2 text-sm" onClick={() => setVerPlanilla(true)}>
+                <Icon name="documento" className="h-4 w-4" /> {conValores ? 'Ver o corregir la planilla' : 'Ver la planilla'}
+              </button>
+            )}
+            {!registro && planillaId && <p className="mt-1 text-xs text-tinta-400">El operario la completa desde Mis tickets. Sin completarla no puede finalizar.</p>}
+          </div>
+        )}
+
         {turno?.id && stockActivo && !esRelevamiento && (
           <MaterialesTrabajo cuenta={profesionalId} tipo="turno" id={turno.id} modo="gestion" ocultarSinSql titulo="Materiales del stock" />
         )}
@@ -463,6 +536,21 @@ export default function FormTurno({
 
         {error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
       </div>
+      {verPlanilla && turno?.id && (
+        <PlanillaTrabajo
+          turnoId={turno.id}
+          onCerrar={() => setVerPlanilla(false)}
+          onGuardado={() => {
+            setVerPlanilla(false);
+            supabase
+              .from('preventivo_registros')
+              .select('planilla_id, nombre, resumen, respuestas')
+              .eq('turno_id', turno.id)
+              .maybeSingle()
+              .then(({ data }) => data && setRegistro(data));
+          }}
+        />
+      )}
     </Modal>
   );
 }

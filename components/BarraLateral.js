@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Icon from './Icon';
 import Logo from './Logo';
 import { usePanel } from './PanelContext';
-import { NOMBRE_PLAN } from '@/lib/planes';
+import { NOMBRE_PLAN, esBusiness } from '@/lib/planes';
 import { useAvisosSinLeer } from '@/lib/avisos';
 import { useEquipoAsignable } from '@/lib/equipo';
 import { guardarVista } from '@/lib/vista';
@@ -35,6 +35,7 @@ export default function BarraLateral({ nav, activo, pathname }) {
   const sinLeer = useAvisosSinLeer();
   const conEquipo = !!panel.empresa || equipo.hayEquipo;
   const plan = panel.plan?.plan;
+  const conPreventivos = esBusiness(plan) && (!panel.empresa || ['agenda', 'tickets_asignar'].some((p) => (panel.permisos || []).includes(p)));
 
   return (
     <aside className="fixed inset-y-0 left-0 z-[1100] flex w-64 flex-col border-r border-navy-800 bg-navy-950">
@@ -60,10 +61,11 @@ export default function BarraLateral({ nav, activo, pathname }) {
         {nav.map((n) => (
           <Item key={n.href} href={n.href} icono={n.icono} texto={n.texto} activo={activo === n.href} />
         ))}
-        {(conEquipo || equipo.puedeMonitorear) && <p className="px-3 pb-1 pt-4 text-[10.5px] font-bold uppercase tracking-wider text-tinta-500">Equipo</p>}
+        {(conEquipo || equipo.puedeMonitorear || conPreventivos) && <p className="px-3 pb-1 pt-4 text-[10.5px] font-bold uppercase tracking-wider text-tinta-500">Equipo</p>}
         {equipo.puedeMonitorear && equipo.disponible && (
           <Item href="/panel/equipo" icono="ruta" texto="Equipo en ruta" activo={pathname.startsWith('/panel/equipo')} />
         )}
+        {conPreventivos && <Item href="/panel/preventivos" icono="repetir" texto="Preventivos" activo={pathname.startsWith('/panel/preventivos')} />}
         {conEquipo && <Item href="/panel/avisos" icono="campana" texto="Avisos" activo={pathname.startsWith('/panel/avisos')} insignia={sinLeer} />}
         {panel.empresa && <Item href="/panel/mi-stock" icono="caja" texto="Mi stock" activo={pathname.startsWith('/panel/mi-stock')} />}
       </nav>

@@ -6,6 +6,7 @@ import Modal from './Modal';
 import { Reloj } from './ControlTiempo';
 import { ESTADO_COTIZACION } from './PedirCotizacion';
 import { BotonesCierre } from './CierreTrabajo';
+import { AvancePlanilla } from './PlanillaTrabajo';
 import { usePanel } from './PanelContext';
 import { supabase } from '@/lib/supabase';
 import { ESTADOS_TRABAJO, textoRecordatorio } from '@/lib/trabajos';
@@ -41,7 +42,7 @@ function Bloque({ titulo, children }) {
 }
 
 /** Todo lo del trabajo en una pantalla: qué hay que hacer, dónde, con quién hablar, materiales y cotizar */
-export default function DetalleTrabajo({ item, cuenta, onCerrar, onIniciar, onCerrarCon, onMateriales, onCotizar, ocupado, bloqueado, recarga = 0 }) {
+export default function DetalleTrabajo({ item, cuenta, onCerrar, onIniciar, onCerrarCon, onMateriales, onCotizar, onPlanilla, ocupado, bloqueado, recarga = 0 }) {
   const { empresa } = usePanel();
   const [cotizaciones, setCotizaciones] = useState([]);
 
@@ -159,6 +160,24 @@ export default function DetalleTrabajo({ item, cuenta, onCerrar, onIniciar, onCe
                 </a>
               )}
             </div>
+          </Bloque>
+        )}
+
+        {item.planilla && (
+          <Bloque titulo={`Planilla · ${item.planilla.nombre}`}>
+            <AvancePlanilla resumen={item.planilla.resumen} />
+            {onPlanilla && (
+              <button
+                type="button"
+                className={`btn mt-2.5 w-full py-2.5 font-extrabold ${!terminado && (item.planilla.resumen?.faltan || []).length ? 'btn-menta' : 'btn-sec'}`}
+                onClick={onPlanilla}
+              >
+                <Icon name="documento" className="h-5 w-5" /> {terminado ? 'Ver planilla' : (item.planilla.resumen?.completos || 0) > 0 ? 'Seguir con la planilla' : 'Completar planilla'}
+              </button>
+            )}
+            {!terminado && (item.planilla.resumen?.faltan || []).length > 0 && (
+              <p className="mt-1.5 text-xs text-tinta-400">Para finalizar el ticket tiene que estar completa.</p>
+            )}
           </Bloque>
         )}
 

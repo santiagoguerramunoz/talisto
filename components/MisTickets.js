@@ -10,6 +10,7 @@ import CierreTrabajo, { BotonesCierre } from './CierreTrabajo';
 import DetalleTrabajo, { EtiquetaCliente } from './DetalleTrabajo';
 import PedirCotizacion from './PedirCotizacion';
 import MaterialesTrabajo from './MaterialesTrabajo';
+import PlanillaTrabajo, { ChipPlanilla } from './PlanillaTrabajo';
 import { Reloj } from './ControlTiempo';
 import { usePanel } from './PanelContext';
 import { supabase } from '@/lib/supabase';
@@ -20,6 +21,7 @@ import { sesionAbierta } from '@/lib/tiempos';
 import { linkGoogleMaps, linkRutaDelDia, mensajeError } from '@/lib/util';
 import { hhmm, ubicacionActual } from '@/lib/equipo';
 import { useMarca } from '@/components/MarcaContexto';
+import { planillasDeTurnos } from '@/lib/preventivos';
 
 const TIPO = {
   ticket: { texto: 'Ticket', icono: 'maletin' },
@@ -202,7 +204,11 @@ export default function MisTickets({ onVerAgenda }) {
       }));
       return;
     }
-    setDatos({ cargando: false, lista: armarLista(data, fechaIso), error: '' });
+    // planillas de mantenimiento preventivo (SQL 36) de los trabajos de la agenda
+    const planillas = await planillasDeTurnos((data?.turnos || []).map((t) => t.id));
+    if (n !== pedido.current) return;
+    const lista = armarLista(data, fechaIso).map((i) => (i.rpc === 'turno' && planillas[i.id] ? { ...i, planilla: planillas[i.id] } : i));
+    setDatos({ cargando: false, lista, error: '' });
   }, [cuenta, fechaIso]);
 
   useEffect(() => {
@@ -294,6 +300,7 @@ export default function MisTickets({ onVerAgenda }) {
   const esHoy = esMismoDia(fecha, new Date());
   const conMateriales = (item) => (usaStock && item?.tipo !== 'relevamiento' ? () => setAbierto({ que: 'materiales', item }) : null);
   const conCotizar = (item) => (item ? () => setAbierto({ que: 'cotizar', item }) : null);
+  const conPlanilla = (item, volver = { que: 'detalle' }) => (item?.planilla ? () => setAbierto({ que: 'planilla', item, volver }) : null);
   const it = abierto?.item;
 
   return (
@@ -437,6 +444,7 @@ export default function MisTickets({ onVerAgenda }) {
                 onVer={() => setAbierto({ que: 'detalle', item })}
                 onIniciar={() => iniciar(item)}
                 onCerrarCon={(opcion) => setAbierto({ que: 'cierre', item, opcion })}
+                onPlanilla={conPlanilla(item, null)}
               />
             ))}
           </ol>
@@ -456,6 +464,7 @@ export default function MisTickets({ onVerAgenda }) {
           onCerrarCon={(opcion) => setAbierto({ que: 'cierre', item: it, opcion })}
           onMateriales={conMateriales(it)}
           onCotizar={conCotizar(it)}
+          onPlanilla={conPlanilla(it)}
         />
       )}
 
@@ -479,6 +488,19 @@ export default function MisTickets({ onVerAgenda }) {
             cargar();
           }}
           onMateriales={conMateriales(it) ? () => setAbierto({ que: 'materiales', item: it, volver: abierto.opcion || 'finalizar' }) : null}
+          onPlanilla={conPlanilla(it, { que: 'cierre', opcion: abierto.opcion })}
+        />
+      )}
+
+      {abierto?.que === 'planilla' && (
+        <PlanillaTrabajo
+          turnoId={it.id}
+          onCerrar={() => setAbierto(abierto.volver ? { ...abierto.volver, item: it } : null)}
+          onGuardado={() => {
+            cargar();
+            setAbierto(abierto.volver ? { ...abierto.volver, item: it } : null);
+            setListo('Planilla guardada.');
+          }}
         />
       )}
 
@@ -519,7 +541,7 @@ export default function MisTickets({ onVerAgenda }) {
   );
 }
 
-function Tarjeta({ item, numero, ocupado, bloqueado, onVer, onIniciar, onCerrarCon }) {
+function Tarjeta({ item, numero, ocupado, bloqueado, onVer, onIniciar, onCerrarCon, onPlanilla }) {
   const info = ESTADOS_TRABAJO[item.estado] || ESTADOS_TRABAJO.pendiente;
   const tipo = TIPO[item.tipo] || TIPO.trabajo;
   const terminado = item.estado === 'finalizado';
@@ -550,6 +572,7 @@ function Tarjeta({ item, numero, ocupado, bloqueado, onVer, onIniciar, onCerrarC
             <Icon name={tipo.icono} className="h-3.5 w-3.5" /> {tipo.texto}
             {item.numero ? ` Nº ${String(item.numero).padStart(4, '0')}` : ''} · <b className="text-tinta-200">{item.cuando}</b>
             {item.pedidoMateriales?.estado === 'pendiente' && <span className="rounded bg-amber-400/15 px-1.5 text-amber-300">Materiales por aprobar</span>}
+            <ChipPlanilla planilla={item.planilla} />
             {item.continuarPendiente ? (
               <span className="rounded bg-amber-400/15 px-1.5 text-amber-300">Multi día · pendiente de coordinar continuación</span>
             ) : item.deOtroDia ? (
@@ -576,7 +599,14 @@ function Tarjeta({ item, numero, ocupado, bloqueado, onVer, onIniciar, onCerrarC
         </span>
       </button>
 
-      {corriendo && <BotonesCierre onCerrarCon={onCerrarCon} className="border-t border-navy-800 p-2.5" />}
+      {corriendo && onPlanilla && (
+        <div className="border-t border-navy-800 px-2.5 pt-2.5">
+          <button type="button" className={`btn w-full py-2.5 font-extrabold ${(item.planilla?.resumen?.faltan || []).length ? 'bg-amber-400 text-navy-950 hover:bg-amber-300' : 'btn-sec'}`} onClick={onPlanilla}>
+            <Icon name="documento" className="h-5 w-5" /> Planilla · {item.planilla?.resumen?.completos ?? 0} de {item.planilla?.resumen?.total ?? 0}
+          </button>
+        </div>
+      )}
+      {corriendo && <BotonesCierre onCerrarCon={onCerrarCon} className={onPlanilla ? 'p-2.5' : 'border-t border-navy-800 p-2.5'} />}
       {!terminado && !corriendo && (
         <div className="flex gap-2 border-t border-navy-800 p-2.5">
           <button type="button" className="btn btn-menta flex-1 py-2.5 font-extrabold" onClick={onIniciar} disabled={ocupado || bloqueado} title={bloqueado ? 'Primero cerrá el trabajo en curso' : undefined}>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Icon from './Icon';
 import Modal from './Modal';
 import SemanaGrilla from './SemanaGrilla';
+import { AvancePlanilla } from './PlanillaTrabajo';
 import { usePanel } from './PanelContext';
 import { supabase } from '@/lib/supabase';
 import { avisar } from '@/lib/avisos';
@@ -85,7 +86,7 @@ const diaTexto = (iso) => {
  *   Suspender (vuelve a coordinación sin asignar, para reagendar o pasárselo a otro)
  *   Multi día (sigue otro día: se elige en la semana)
  */
-export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar', onCerrar, onListo, onMateriales }) {
+export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar', onCerrar, onListo, onMateriales, onPlanilla }) {
   const { empresa } = usePanel();
   const [opcion, setOpcion] = useState('finalizar');
   const [cancelado, setCancelado] = useState(false);
@@ -129,6 +130,9 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
   const resultado = opcion === 'finalizar' ? (cancelado ? 'cancelado' : 'finalizado') : opcion;
 
   const puedeCotizar = (resultado === 'finalizado' || resultado === 'multidia') && (item.rpc === 'ticket' || item.rpc === 'turno') && !!cuenta;
+  // Mantenimiento preventivo (SQL 36): para terminarlo, la planilla tiene que estar completa
+  const faltanPlanilla = item.planilla?.resumen?.faltan || [];
+  const planillaIncompleta = resultado === 'finalizado' && faltanPlanilla.length > 0;
 
   // Después de cerrar: pide la cotización. Si falla, el trabajo ya quedó cerrado.
   async function pedirCotizacion(cerradoComo) {
@@ -159,6 +163,7 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
       return;
     }
     if (puedeCotizar && cotizar && !queCotizar.trim()) return setError('Contá qué hay que cotizar, o destildá la opción.');
+    if (planillaIncompleta) return setError(`Completá la planilla antes de finalizar. Falta: ${faltanPlanilla.slice(0, 4).join(', ')}${faltanPlanilla.length > 4 ? '…' : ''}`);
     if (resultado === 'finalizado' && !texto.trim()) return setError('Contá qué hiciste y cómo quedó.');
     if (resultado === 'cancelado' && !motivo.trim()) return setError('Contá por qué no se pudo hacer.');
     if (resultado === 'suspendido' && !motivo.trim()) return setError('Poné el motivo de la suspensión.');
@@ -271,6 +276,20 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
     >
       <div className="space-y-4">
         <p className="text-sm font-semibold text-tinta-200">{item.titulo}</p>
+
+        {item.planilla && resultado !== 'cancelado' && (
+          <div className={`rounded-2xl border p-3 ${planillaIncompleta ? 'border-amber-400/60 bg-amber-400/10' : 'border-navy-700 bg-navy-850'}`}>
+            <p className="flex items-center gap-2 text-sm font-bold text-tinta-100">
+              <Icon name="documento" className="h-4 w-4 shrink-0" /> Planilla · {item.planilla.nombre}
+            </p>
+            <AvancePlanilla resumen={item.planilla.resumen} className="mt-2" />
+            {onPlanilla && (
+              <button type="button" className={`btn mt-2.5 w-full py-2 font-bold ${planillaIncompleta ? 'bg-amber-400 text-navy-950 hover:bg-amber-300' : 'btn-sec'}`} onClick={onPlanilla}>
+                <Icon name="documento" className="h-4 w-4" /> {planillaIncompleta ? 'Completar la planilla' : 'Revisar la planilla'}
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-2">
           {OPCIONES.map((o) => (
