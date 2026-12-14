@@ -250,6 +250,18 @@ Correr `supabase/36_mantenimiento_preventivo.sql` en el SQL Editor (después del
 - **Coordinación** (cuenta principal, Agenda o Agendar tickets) ve en Preventivos → *Resultados* lo hecho en los últimos 3 meses y lo de los próximos 14 días, con el avance y las alertas, y puede corregir una planilla aunque el ticket esté cerrado. En el formulario del turno se le puede poner o cambiar la planilla a cualquier trabajo mientras no tenga valores cargados.
 - **Pruebas**: `supabase/pruebas/36_mantenimiento_preventivo_pruebas.sql` (8 grupos: planillas, programación semanal, planilla del operario, fechas, editar, tarea diaria, ticket suelto y aislamiento). No guarda nada.
 
+### Informe, fotos, firma e historial del preventivo (SQL 37)
+
+Correr `supabase/37_preventivo_informe.sql` (después del 36; se puede correr más de una vez). Crea el bucket privado `preventivos` en Storage.
+
+- **Fotos de evidencia** en la planilla: generales (antes / después, el equipo funcionando) o de un control puntual (botón *Foto* de cada ítem), con nota. Se achican antes de subir y quedan privadas (`preventivos/<cuenta>/<ticket>/…`): las ve el equipo que tiene acceso al ticket. Hasta 40 por ticket.
+- **Materiales y productos usados** con cantidad y unidad (cloro, batería, cable…), además de lo que salió del stock para ese trabajo.
+- **Firma del cliente** con el dedo, con aclaración y documento opcional. **Sin firma no se cierra el ticket** (lo controla la base): si no había nadie, se marca *No hay quien firme* y el motivo queda escrito en el informe.
+- **Informe PDF para el cliente** (botón *Informe* en la planilla, en Resultados y en la ficha del cliente; al cerrar el ticket se ofrece mandarlo): datos de la empresa con logo, cliente y visita, cada control con su resultado, rango y estado (alertas en rojo), materiales, detalle técnico, fotos y la firma. Se manda por WhatsApp o mail desde el celular, o se baja. Si el ticket sigue abierto sale como BORRADOR.
+- **Historial por cliente**: en la ficha del cliente, sección *Mantenimientos* con cada visita, alertas, fotos, firma y su PDF.
+- **Excel con valores y gráficos** (ficha del cliente o Preventivos → *Resultados*, por período): hoja *Resumen*, hoja *Gráficos* con la evolución de cada valor medido y el rango correcto como línea punteada, una hoja por cliente y planilla con todos los valores (fuera de rango en rojo) y la hoja *Materiales* con los totales.
+- **Pruebas**: `supabase/pruebas/37_preventivo_informe_pruebas.sql` (4 grupos: fotos, materiales, firma e informe / historial). No guarda nada.
+
 ### 17. Seguridad
 
 - La base controla todo (no la pantalla): cada cuenta solo ve y cambia lo suyo o lo que su rol permite, nadie puede pasar datos de una cuenta a otra, sin sesión solo se ve lo público, y las funciones internas no se pueden llamar desde afuera.
@@ -310,6 +322,8 @@ app/panel/layout.js             → protección de sesión + barra inferior
 app/panel/page.js               → Agenda (día / semana) · Mis tickets para Producción
 app/panel/equipo/page.js        → Equipo en ruta (tickets, tiempos y ubicación del equipo)
 app/panel/preventivos/page.js   → Mantenimiento preventivo: programados, resultados y planillas
+lib/informePreventivo.js        → fotos, firma e informe PDF del preventivo (SQL 37)
+lib/excelPreventivos.js         → Excel de mantenimientos con gráficos
 app/panel/finanzas/compras      → órdenes de compra y proveedores
 app/panel/finanzas/proveedores  → ficha del proveedor y su lista de precios
 app/panel/finanzas/stock        → stock: existencias, movimientos, materiales, lugares y ficha con kardex

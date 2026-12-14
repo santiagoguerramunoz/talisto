@@ -5,12 +5,14 @@ import Icon from './Icon';
 import Modal from './Modal';
 import SemanaGrilla from './SemanaGrilla';
 import { AvancePlanilla } from './PlanillaTrabajo';
+import FirmaCliente from './FirmaCliente';
 import { usePanel } from './PanelContext';
 import { supabase } from '@/lib/supabase';
 import { avisar } from '@/lib/avisos';
 import { textoRecordatorio } from '@/lib/trabajos';
 import { linkWhatsapp, mensajeError } from '@/lib/util';
 import { ubicacionActual } from '@/lib/equipo';
+import { faltaFirma } from '@/lib/preventivos';
 
 const OPCIONES = [
   { v: 'finalizar', titulo: 'Finalizar', ayuda: 'Terminado o cancelado', icono: 'check', activo: 'border-menta-400 bg-menta-500/15 text-menta-200' },
@@ -86,7 +88,7 @@ const diaTexto = (iso) => {
  *   Suspender (vuelve a coordinación sin asignar, para reagendar o pasárselo a otro)
  *   Multi día (sigue otro día: se elige en la semana)
  */
-export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar', onCerrar, onListo, onMateriales, onPlanilla }) {
+export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar', onCerrar, onListo, onMateriales, onPlanilla, onFirmado }) {
   const { empresa } = usePanel();
   const [opcion, setOpcion] = useState('finalizar');
   const [cancelado, setCancelado] = useState(false);
@@ -104,6 +106,8 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
   const [cotizar, setCotizar] = useState(false);
   const [queCotizar, setQueCotizar] = useState('');
   const [cerrado, setCerrado] = useState(''); // el trabajo ya se cerró y falló solo el pedido de cotización
+  const [firmando, setFirmando] = useState(false);
+  const [firmaHecha, setFirmaHecha] = useState(false);
 
   useEffect(() => {
     if (!item) return;
@@ -122,6 +126,8 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
     setCotizar(false);
     setQueCotizar('');
     setCerrado('');
+    setFirmando(false);
+    setFirmaHecha(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.key, opcionInicial]);
 
@@ -133,6 +139,8 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
   // Mantenimiento preventivo (SQL 36): para terminarlo, la planilla tiene que estar completa
   const faltanPlanilla = item.planilla?.resumen?.faltan || [];
   const planillaIncompleta = resultado === 'finalizado' && faltanPlanilla.length > 0;
+  // SQL 37: y el cliente tiene que firmar (o queda escrito por qué no firmó)
+  const sinFirma = resultado === 'finalizado' && faltaFirma(item.planilla) && !firmaHecha;
 
   // Después de cerrar: pide la cotización. Si falla, el trabajo ya quedó cerrado.
   async function pedirCotizacion(cerradoComo) {
@@ -164,6 +172,7 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
     }
     if (puedeCotizar && cotizar && !queCotizar.trim()) return setError('Contá qué hay que cotizar, o destildá la opción.');
     if (planillaIncompleta) return setError(`Completá la planilla antes de finalizar. Falta: ${faltanPlanilla.slice(0, 4).join(', ')}${faltanPlanilla.length > 4 ? '…' : ''}`);
+    if (sinFirma) return setError('Falta la firma del cliente: tocá “Firma del cliente”.');
     if (resultado === 'finalizado' && !texto.trim()) return setError('Contá qué hiciste y cómo quedó.');
     if (resultado === 'cancelado' && !motivo.trim()) return setError('Contá por qué no se pudo hacer.');
     if (resultado === 'suspendido' && !motivo.trim()) return setError('Poné el motivo de la suspensión.');
@@ -247,6 +256,7 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
   }
 
   return (
+    <>
     <Modal
       abierto={!!item}
       onCerrar={() => !guardando && onCerrar()}
@@ -278,7 +288,7 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
         <p className="text-sm font-semibold text-tinta-200">{item.titulo}</p>
 
         {item.planilla && resultado !== 'cancelado' && (
-          <div className={`rounded-2xl border p-3 ${planillaIncompleta ? 'border-amber-400/60 bg-amber-400/10' : 'border-navy-700 bg-navy-850'}`}>
+          <div className={`rounded-2xl border p-3 ${planillaIncompleta || sinFirma ? 'border-amber-400/60 bg-amber-400/10' : 'border-navy-700 bg-navy-850'}`}>
             <p className="flex items-center gap-2 text-sm font-bold text-tinta-100">
               <Icon name="documento" className="h-4 w-4 shrink-0" /> Planilla · {item.planilla.nombre}
             </p>
@@ -286,6 +296,16 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
             {onPlanilla && (
               <button type="button" className={`btn mt-2.5 w-full py-2 font-bold ${planillaIncompleta ? 'bg-amber-400 text-navy-950 hover:bg-amber-300' : 'btn-sec'}`} onClick={onPlanilla}>
                 <Icon name="documento" className="h-4 w-4" /> {planillaIncompleta ? 'Completar la planilla' : 'Revisar la planilla'}
+              </button>
+            )}
+            {resultado === 'finalizado' && item.planilla.firma !== null && item.planilla.firma !== undefined && (
+              <p className={`mt-2 text-xs font-semibold ${sinFirma ? 'text-amber-200' : 'text-menta-300'}`}>
+                {sinFirma ? 'Falta la firma del cliente para cerrar.' : '✓ Firma del cliente lista'}
+              </p>
+            )}
+            {sinFirma && !planillaIncompleta && (
+              <button type="button" className="btn mt-2 w-full bg-amber-400 py-2.5 font-extrabold text-navy-950 hover:bg-amber-300" onClick={() => setFirmando(true)}>
+                <Icon name="editar" className="h-4 w-4" /> Firma del cliente
               </button>
             )}
           </div>
@@ -461,5 +481,20 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
         {error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
       </div>
     </Modal>
+    <FirmaCliente
+      abierto={firmando}
+      cuenta={cuenta}
+      turnoId={item.id}
+      anterior={item.planilla?.firma_ruta}
+      cliente={item.contacto || item.cliente}
+      onCerrar={() => setFirmando(false)}
+      onListo={(r) => {
+        setFirmando(false);
+        setFirmaHecha(true);
+        setError('');
+        onFirmado?.({ firmado: !!r.firma_ruta, sin_firma: !!r.sin_firma_motivo, firma_ruta: r.firma_ruta || null });
+      }}
+    />
+    </>
   );
 }

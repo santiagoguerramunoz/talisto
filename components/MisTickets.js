@@ -11,6 +11,7 @@ import DetalleTrabajo, { EtiquetaCliente } from './DetalleTrabajo';
 import PedirCotizacion from './PedirCotizacion';
 import MaterialesTrabajo from './MaterialesTrabajo';
 import PlanillaTrabajo, { ChipPlanilla } from './PlanillaTrabajo';
+import ArchivoListo from './ArchivoListo';
 import { Reloj } from './ControlTiempo';
 import { usePanel } from './PanelContext';
 import { supabase } from '@/lib/supabase';
@@ -22,6 +23,7 @@ import { linkGoogleMaps, linkRutaDelDia, mensajeError } from '@/lib/util';
 import { hhmm, ubicacionActual } from '@/lib/equipo';
 import { useMarca } from '@/components/MarcaContexto';
 import { planillasDeTurnos } from '@/lib/preventivos';
+import { armarInformePreventivo } from '@/lib/informePreventivo';
 
 const TIPO = {
   ticket: { texto: 'Ticket', icono: 'maletin' },
@@ -475,7 +477,8 @@ export default function MisTickets({ onVerAgenda }) {
           opcionInicial={abierto.opcion}
           onCerrar={() => setAbierto(null)}
           onListo={(resultado) => {
-            setAbierto(null);
+            // Preventivo cerrado (SQL 37): queda listo el informe para mandarle al cliente
+            setAbierto(resultado === 'finalizado' && it.planilla && it.planilla.firma !== null && it.planilla.firma !== undefined ? { que: 'informe', item: it } : null);
             setListo(
               resultado === 'finalizado'
                 ? 'Trabajo cerrado. Coordinación ya tiene el aviso.'
@@ -489,6 +492,10 @@ export default function MisTickets({ onVerAgenda }) {
           }}
           onMateriales={conMateriales(it) ? () => setAbierto({ que: 'materiales', item: it, volver: abierto.opcion || 'finalizar' }) : null}
           onPlanilla={conPlanilla(it, { que: 'cierre', opcion: abierto.opcion })}
+          onFirmado={(f) => {
+            setAbierto((a) => (a?.item ? { ...a, item: { ...a.item, planilla: { ...a.item.planilla, firma: true, firma_ruta: f.firma_ruta } } } : a));
+            cargar();
+          }}
         />
       )}
 
@@ -496,13 +503,27 @@ export default function MisTickets({ onVerAgenda }) {
         <PlanillaTrabajo
           turnoId={it.id}
           onCerrar={() => setAbierto(abierto.volver ? { ...abierto.volver, item: it } : null)}
-          onGuardado={() => {
+          onGuardado={(resumen) => {
             cargar();
-            setAbierto(abierto.volver ? { ...abierto.volver, item: it } : null);
+            const nuevo = resumen && it.planilla ? { ...it, planilla: { ...it.planilla, resumen } } : it;
+            setAbierto(abierto.volver ? { ...abierto.volver, item: nuevo } : null);
             setListo('Planilla guardada.');
+          }}
+          onFirmado={(f) => {
+            setAbierto((a) => (a?.item?.planilla ? { ...a, item: { ...a.item, planilla: { ...a.item.planilla, firma: true, firma_ruta: f.firma_ruta } } } : a));
+            cargar();
           }}
         />
       )}
+
+      <ArchivoListo
+        abierto={abierto?.que === 'informe'}
+        titulo="Informe para el cliente"
+        ayuda={`Listo el informe del mantenimiento${it?.contacto ? ` de ${it.contacto}` : ''}: mandáselo por WhatsApp o mail. También queda en la ficha del cliente.`}
+        textoCompartir={`Informe de mantenimiento${it?.contacto ? ` · ${it.contacto}` : ''}`}
+        armar={(op) => armarInformePreventivo(it.id, op).then((r) => r.archivo)}
+        onCerrar={() => setAbierto(null)}
+      />
 
       <PedirCotizacion
         abierto={abierto?.que === 'cotizar'}

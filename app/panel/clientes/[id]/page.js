@@ -15,6 +15,7 @@ import { supabase } from '@/lib/supabase';
 import { cargarClientes } from '@/lib/clientes';
 import SeccionEmpresa from '@/components/SeccionEmpresa';
 import VendedorDelCliente from '@/components/VendedorDelCliente';
+import HistorialMantenimiento from '@/components/HistorialMantenimiento';
 import { useAlVolver } from '@/lib/useAlVolver';
 import { useVeImportes } from '@/lib/equipo';
 import { indexarClientes } from '@/lib/agenda';
@@ -25,7 +26,7 @@ import { ESTADOS, linkGoogleMaps, linkWaze, linkWhatsapp, mensajeError, monto } 
 export default function DetalleCliente() {
   const { id } = useParams();
   const router = useRouter();
-  const { profesional } = usePanel();
+  const { profesional, empresa } = usePanel();
   const veImportes = useVeImportes();
 
   const [clientes, setClientes] = useState([]);
@@ -273,6 +274,9 @@ export default function DetalleCliente() {
             </>
           )}
         </section>
+
+        {/* Mantenimiento preventivo (SQL 37): historial, informes y Excel */}
+        <HistorialMantenimiento cuenta={profesional.id} clienteId={id} clienteNombre={cliente.nombre} empresa={empresa?.nombre || profesional.nombre_publico || ''} />
 
         {/* Historial */}
         {pasados.length > 0 && (

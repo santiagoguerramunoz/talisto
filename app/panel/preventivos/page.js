@@ -7,6 +7,8 @@ import BloqueoPlan from '@/components/BloqueoPlan';
 import EditorPlanilla from '@/components/EditorPlanilla';
 import FormPreventivo from '@/components/FormPreventivo';
 import PlanillaTrabajo, { AvancePlanilla } from '@/components/PlanillaTrabajo';
+import ArchivoListo from '@/components/ArchivoListo';
+import ExcelMantenimientos from '@/components/ExcelMantenimientos';
 import { usePanel } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
 import { esBusiness } from '@/lib/planes';
@@ -14,6 +16,7 @@ import { fechaISO, sumarDias } from '@/lib/fechas';
 import { hhmm } from '@/lib/equipo';
 import { mensajeError } from '@/lib/util';
 import { AVISO_SQL_36, faltaSql36, textoFechaCorta, textoFechaIso, textoFrecuencia } from '@/lib/preventivos';
+import { armarInformePreventivo } from '@/lib/informePreventivo';
 
 const PESTANAS = [
   ['programados', 'Programados', 'repetir'],
@@ -46,6 +49,8 @@ export default function Preventivos() {
   const [form, setForm] = useState(null); // { programacion } | { inicial }
   const [editor, setEditor] = useState(null); // { planilla }
   const [verPlanilla, setVerPlanilla] = useState(null); // turno_id
+  const [informe, setInforme] = useState(null); // { turno_id, cliente }
+  const [excel, setExcel] = useState(false);
 
   // ?tab=planillas · ?nuevo=1
   useEffect(() => {
@@ -255,6 +260,9 @@ export default function Preventivos() {
         {pestana === 'resultados' && (
           <>
             {resultados.error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{resultados.error}</p>}
+            <button type="button" className="btn btn-sec w-full py-2.5 font-bold" onClick={() => setExcel(true)}>
+              <Icon name="grafico" className="h-4 w-4" /> Excel con valores y gráficos
+            </button>
             {clientesResultados.length > 1 && (
               <select className="campo" value={filtroCliente} onChange={(e) => setFiltroCliente(e.target.value)} aria-label="Cliente">
                 <option value="">Todos los clientes</option>
@@ -270,9 +278,9 @@ export default function Preventivos() {
             ) : (
               <>
                 {proximos.length > 0 && <p className="pt-1 text-[11px] font-bold uppercase tracking-wide text-tinta-500">Próximos 14 días</p>}
-                <ListaResultados lista={proximos} onVer={setVerPlanilla} />
+                <ListaResultados lista={proximos} onVer={setVerPlanilla} onInforme={setInforme} />
                 {hechos.length > 0 && <p className="pt-2 text-[11px] font-bold uppercase tracking-wide text-tinta-500">Hechos (últimos 3 meses)</p>}
-                <ListaResultados lista={hechos} onVer={setVerPlanilla} />
+                <ListaResultados lista={hechos} onVer={setVerPlanilla} onInforme={setInforme} />
               </>
             )}
           </>
@@ -360,21 +368,39 @@ export default function Preventivos() {
             cargarResultados();
             cargarProgramas();
           }}
+          onFirmado={() => cargarResultados()}
         />
       )}
+      <ArchivoListo
+        abierto={!!informe}
+        titulo="Informe para el cliente"
+        ayuda={informe?.estado === 'realizado' ? 'Mandáselo al cliente por WhatsApp o mail.' : 'El ticket todavía está abierto: el PDF sale como BORRADOR.'}
+        textoCompartir={`Informe de mantenimiento${informe?.cliente ? ` · ${informe.cliente}` : ''}`}
+        armar={(op) => armarInformePreventivo(informe.turno_id, op).then((r) => r.archivo)}
+        onCerrar={() => setInforme(null)}
+      />
+      <ExcelMantenimientos
+        abierto={excel}
+        cuenta={cuenta}
+        empresa={empresa?.nombre || ''}
+        clienteId={filtroCliente || null}
+        clienteNombre={filtroCliente ? (clientesResultados.find(([id]) => id === filtroCliente) || [])[1] || '' : ''}
+        onCerrar={() => setExcel(false)}
+      />
     </>
   );
 }
 
-function ListaResultados({ lista, onVer }) {
+function ListaResultados({ lista, onVer, onInforme }) {
   if (!lista.length) return null;
   return (
     <ul className="lista-pc space-y-2">
       {lista.map((r) => {
         const e = ESTADO_TICKET[r.estado];
+        const conInforme = r.fotos !== undefined;
         return (
-          <li key={r.turno_id}>
-            <button type="button" onClick={() => onVer(r.turno_id)} className="tarjeta block w-full p-3 text-left hover:bg-navy-850">
+          <li key={r.turno_id} className="tarjeta overflow-hidden">
+            <button type="button" onClick={() => onVer(r.turno_id)} className="block w-full p-3 text-left hover:bg-navy-850">
               <span className="flex items-start justify-between gap-2">
                 <span className="min-w-0">
                   <b className="block truncate">{r.cliente || 'Trabajo'}</b>
@@ -387,6 +413,21 @@ function ListaResultados({ lista, onVer }) {
               <AvancePlanilla resumen={r.resumen} className="mt-2" />
               {r.observaciones && <span className="mt-1.5 line-clamp-2 block text-xs text-tinta-300">{r.observaciones}</span>}
             </button>
+            {conInforme && (
+              <div className="flex items-center justify-between gap-2 border-t border-navy-800 px-3 py-2">
+                <span className="flex flex-wrap gap-x-3 text-xs font-semibold">
+                  <span className="text-tinta-400">
+                    <Icon name="camara" className="mr-0.5 inline h-3.5 w-3.5" /> {r.fotos}
+                  </span>
+                  <span className={r.firmado ? 'text-menta-300' : r.sin_firma ? 'text-tinta-300' : 'text-tinta-500'}>
+                    {r.firmado ? '✓ Firmado' : r.sin_firma ? 'Sin firma (motivo)' : 'Sin firmar'}
+                  </span>
+                </span>
+                <button type="button" className="btn btn-sec shrink-0 px-3 py-1.5 text-xs font-bold" onClick={() => onInforme({ turno_id: r.turno_id, cliente: r.cliente, estado: r.estado })}>
+                  <Icon name="documento" className="h-4 w-4" /> Informe PDF
+                </button>
+              </div>
+            )}
           </li>
         );
       })}

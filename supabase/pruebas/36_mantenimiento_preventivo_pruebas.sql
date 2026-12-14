@@ -133,6 +133,9 @@ begin
   assert jsonb_array_length(res -> 'faltan') = 0 and (res ->> 'completos')::int = 10, '3.4 Completa';
   assert (res ->> 'alertas')::int = 3, '3.5 Tres alertas: pH alto, alcalinidad baja y la falla';
   assert not exists (select 1 from public.preventivo_registros where turno_id = t1 and respuestas ? 'inventado'), '3.6 Lo que no es de la planilla no se guarda';
+  if to_regprocedure('public.sin_firma_preventivo(uuid, text)') is not null then   -- desde el 37 también pide la firma
+    execute 'select public.sin_firma_preventivo($1, $2)' using t1, 'No había nadie';
+  end if;
   perform public.terminar_trabajo('turno', t1, 'finalizado', 'Mantenimiento hecho');
   ok := false; begin perform public.guardar_planilla_turno(t1, '{}'::jsonb, null); exception when others then ok := true; end;
   assert ok, '3.7 Cerrado, el operario ya no la cambia';
