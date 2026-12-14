@@ -1,5 +1,5 @@
 -- =====================================================================
---  TaOK! / TaListo!  ·  37 · MANTENIMIENTO PREVENTIVO: FOTOS, FIRMA,
+--  TaOK! / TaListo!  ·  37 · MANTENIMIENTO PROGRAMADO: FOTOS, FIRMA,
 --  MATERIALES E HISTORIAL
 --  · Fotos de evidencia en cada ticket (generales o de un ítem de la
 --    planilla), guardadas en Storage privado.
@@ -314,7 +314,7 @@ declare
   v_fin timestamptz := ((p_hasta + 1)::timestamp at time zone 'America/Montevideo');
 begin
   if not (public._coordina(p_cuenta) or public.puede(p_cuenta, array['seguimiento'])) then
-    raise exception 'No tenés permiso para ver los preventivos de esta empresa';
+    raise exception 'No tenés permiso para ver los mantenimientos programados de esta empresa';
   end if;
   if p_hasta < p_desde or p_hasta - p_desde > 400 then raise exception 'Rango de fechas no válido'; end if;
   return coalesce((

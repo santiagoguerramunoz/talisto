@@ -275,7 +275,7 @@ export default function DetalleCliente() {
           )}
         </section>
 
-        {/* Mantenimiento preventivo (SQL 37): historial, informes y Excel */}
+        {/* Mantenimiento programado (SQL 37): historial, informes y Excel */}
         <HistorialMantenimiento cuenta={profesional.id} clienteId={id} clienteNombre={cliente.nombre} empresa={empresa?.nombre || profesional.nombre_publico || ''} />
 
         {/* Historial */}

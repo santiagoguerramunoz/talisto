@@ -19,7 +19,7 @@ import { AVISO_SQL_36, faltaSql36, textoFechaCorta, textoFechaIso, textoFrecuenc
 import { armarInformePreventivo } from '@/lib/informePreventivo';
 
 const PESTANAS = [
-  ['programados', 'Programados', 'repetir'],
+  ['programados', 'Programación', 'repetir'],
   ['resultados', 'Resultados', 'documento'],
   ['planillas', 'Planillas', 'editar'],
 ];
@@ -120,7 +120,7 @@ export default function Preventivos() {
           <Icon name="izq" />
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-extrabold">Preventivos</h1>
+          <h1 className="text-2xl font-extrabold leading-tight">Mantenimientos programados</h1>
           {empresa && <p className="truncate text-xs font-semibold text-menta-300">{empresa.nombre}</p>}
         </div>
       </div>
@@ -150,7 +150,7 @@ export default function Preventivos() {
         <div className="px-4 pt-4">
           <BloqueoPlan
             plan="business"
-            titulo="Mantenimiento preventivo"
+            titulo="Mantenimiento programado"
             texto="Tickets que se crean solos para cada cliente, con la planilla que completa el operario."
             puntos={[
               'Programado: todos los sábados, cada 2 semanas, todos los 15 de cada mes…',
@@ -169,7 +169,7 @@ export default function Preventivos() {
       <>
         {encabezado}
         <p className="m-4 rounded-xl bg-navy-850 p-4 text-sm text-tinta-300">
-          Los preventivos los organiza coordinación. Tus tickets de mantenimiento te aparecen en Mis tickets, con su planilla para completar.
+          Los mantenimientos programados los organiza coordinación. Tus tickets de mantenimiento te aparecen en Mis tickets, con su planilla para completar.
         </p>
       </>
     );
@@ -179,7 +179,7 @@ export default function Preventivos() {
     <>
       {encabezado}
       <div className="space-y-3 px-4 pt-4">
-        {/* ---------------- Programados ---------------- */}
+        {/* ---------------- Programación ---------------- */}
         {pestana === 'programados' && (
           <>
             {programas.error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{programas.error}</p>}
@@ -198,7 +198,7 @@ export default function Preventivos() {
                 <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-menta-500/15 text-menta-300">
                   <Icon name="repetir" />
                 </span>
-                <h2 className="mt-3 text-lg font-extrabold">Sin preventivos programados</h2>
+                <h2 className="mt-3 text-lg font-extrabold">Sin mantenimientos programados</h2>
                 <p className="mt-1 text-sm text-tinta-400">
                   Programá el mantenimiento de cada cliente (todos los sábados, cada 2 semanas, el 15 de cada mes…) y los tickets se crean solos, con la planilla para el operario.
                 </p>
@@ -274,7 +274,7 @@ export default function Preventivos() {
             {resultados.cargando ? (
               <p className="py-6 text-center text-tinta-400">Cargando…</p>
             ) : listaResultados.length === 0 && !resultados.error ? (
-              <p className="tarjeta p-6 text-center text-sm text-tinta-400">Todavía no hay planillas de preventivos en los últimos 3 meses.</p>
+              <p className="tarjeta p-6 text-center text-sm text-tinta-400">Todavía no hay planillas de mantenimiento en los últimos 3 meses.</p>
             ) : (
               <>
                 {proximos.length > 0 && <p className="pt-1 text-[11px] font-bold uppercase tracking-wide text-tinta-500">Próximos 14 días</p>}

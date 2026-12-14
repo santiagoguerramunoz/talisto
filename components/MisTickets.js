@@ -206,7 +206,7 @@ export default function MisTickets({ onVerAgenda }) {
       }));
       return;
     }
-    // planillas de mantenimiento preventivo (SQL 36) de los trabajos de la agenda
+    // planillas de mantenimiento programado (SQL 36) de los trabajos de la agenda
     const planillas = await planillasDeTurnos((data?.turnos || []).map((t) => t.id));
     if (n !== pedido.current) return;
     const lista = armarLista(data, fechaIso).map((i) => (i.rpc === 'turno' && planillas[i.id] ? { ...i, planilla: planillas[i.id] } : i));
@@ -477,7 +477,7 @@ export default function MisTickets({ onVerAgenda }) {
           opcionInicial={abierto.opcion}
           onCerrar={() => setAbierto(null)}
           onListo={(resultado) => {
-            // Preventivo cerrado (SQL 37): queda listo el informe para mandarle al cliente
+            // Mantenimiento programado cerrado (SQL 37): queda listo el informe para mandarle al cliente
             setAbierto(resultado === 'finalizado' && it.planilla && it.planilla.firma !== null && it.planilla.firma !== undefined ? { que: 'informe', item: it } : null);
             setListo(
               resultado === 'finalizado'

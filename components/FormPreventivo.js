@@ -44,7 +44,7 @@ function Contador({ valor, min = 1, max = 60, onChange, sufijo }) {
 }
 
 /**
- * Ticket de Mantenimiento preventivo: una sola vez o programado
+ * Ticket de Mantenimiento programado: una sola vez o con repetición
  * (todos los sábados, cada 2 sábados, todos los 15 de cada mes, cada N días).
  */
 export default function FormPreventivo({ abierto, cuenta, programacion = null, inicial = null, onCerrar, onGuardado }) {
@@ -235,7 +235,7 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
     <Modal
       abierto
       onCerrar={() => !guardando && onCerrar()}
-      titulo={programacion ? 'Editar preventivo' : 'Mantenimiento preventivo'}
+      titulo={programacion ? 'Editar mantenimiento programado' : 'Mantenimiento programado'}
       pie={
         <div className="flex gap-2">
           {programacion?.id && (
@@ -432,7 +432,7 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
         <section>
           <label className="etiqueta" htmlFor="fp-notas">Indicaciones para el operario</label>
           <textarea id="fp-notas" rows={2} className="campo" value={f.notas} onChange={(e) => set({ notas: e.target.value })} maxLength={2000} placeholder="Ej. Pedir la llave en portería. Revisar también la bomba del sótano." />
-          <p className="mt-1 text-xs text-tinta-500">La tarea es siempre "Mantenimiento preventivo"{f.planilla_id ? ' con su planilla' : ''}.</p>
+          <p className="mt-1 text-xs text-tinta-500">La tarea es siempre "Mantenimiento programado"{f.planilla_id ? ' con su planilla' : ''}.</p>
         </section>
 
         {error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}

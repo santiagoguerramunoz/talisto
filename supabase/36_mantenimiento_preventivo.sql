@@ -1,12 +1,13 @@
 -- =====================================================================
---  TaOK! / TaListo!  ·  36 · MANTENIMIENTO PREVENTIVO (plan Business)
+--  TaOK! / TaListo!  ·  36 · MANTENIMIENTO PROGRAMADO (plan Business)
+--  (antes "preventivo": las tablas y funciones conservan ese nombre)
 --  · Planillas de control que arma la cuenta principal (el dueño de la
 --    empresa), editables por rubro: ítems para tildar (OK / falla / no
 --    aplica), valores con unidad y rango (voltaje de salida de fuentes, pH,
 --    cloro, presiones, medidas…), opciones (Bajo / Normal / Alto) y texto.
 --    Cada ítem tiene su detalle y la planilla sus observaciones.
 --    Se arrancan desde modelos por rubro (alarmas, cámaras, piscinas…).
---  · Ticket de "Mantenimiento preventivo": suelto (una vez) o programado
+--  · Ticket de "Mantenimiento programado": suelto (una vez) o programado
 --    por cliente: todos los sábados, cada 2 sábados, todos los 15 de cada
 --    mes, cada N días… Los programados se crean solos con unos días de
 --    anticipación (tarea diaria en Supabase y cada vez que se abre la app).
@@ -60,7 +61,7 @@ create table if not exists public.preventivos (
   cliente_id      uuid not null references public.clientes(id) on delete cascade,
   direccion_id    uuid references public.direcciones(id) on delete set null,
   planilla_id     uuid references public.planillas(id) on delete set null,
-  titulo          text not null default 'Mantenimiento preventivo' check (length(titulo) between 1 and 160),
+  titulo          text not null default 'Mantenimiento programado' check (length(titulo) between 1 and 160),
   notas           text check (notas is null or length(notas) <= 2000),     -- qué hay que hacer (lo ve el operario)
   asignado_a      uuid references public.perfiles(id) on delete set null,
   frecuencia      text not null check (frecuencia in ('semanal', 'mensual', 'dias')),
@@ -341,7 +342,7 @@ create or replace function public._exigir_preventivo(p_cuenta uuid)
 returns void language plpgsql stable security definer set search_path = public as $$
 begin
   if public.plan_de(p_cuenta) <> 'business' then
-    raise exception using errcode = 'TL001', message = 'El mantenimiento preventivo es parte del plan Business.',
+    raise exception using errcode = 'TL001', message = 'El mantenimiento programado es parte del plan Business.',
       hint = 'Pasate a Business desde Perfil > Mi plan.';
   end if;
 end $$;
@@ -509,7 +510,7 @@ begin
             returning id, numero into nuevo, num;
             select array_agg(x) into para from public._con_permiso(p.profesional_id, array['agenda', 'tickets_asignar']) x;
             perform public._avisar(para, p.profesional_id, 'ticket_por_agendar', 'Ticket Nº ' || lpad(num::text, 4, '0') || ' para agendar',
-              concat_ws(' · ', (select nombre from public.clientes where id = p.cliente_id), 'Preventivo del ' || to_char(d, 'DD/MM'),
+              concat_ws(' · ', (select nombre from public.clientes where id = p.cliente_id), 'Mantenimiento del ' || to_char(d, 'DD/MM'),
                         'chocaba con otro trabajo'),
               '/panel/equipo', jsonb_build_object('turno', nuevo));
           exception when unique_violation then nuevo := null;
@@ -573,7 +574,7 @@ declare
   v_hora time; v_min int := coalesce(public._num(p -> 'minutos')::int, 60);
   v_desde date; v_hasta date; v_ant int := coalesce(public._num(p -> 'anticipacion')::int, 7);
   v_activo boolean := coalesce((p ->> 'activo')::boolean, true);
-  v_titulo text := coalesce(nullif(left(trim(coalesce(p ->> 'titulo', '')), 160), ''), 'Mantenimiento preventivo');
+  v_titulo text := coalesce(nullif(left(trim(coalesce(p ->> 'titulo', '')), 160), ''), 'Mantenimiento programado');
   v_notas text := nullif(left(trim(coalesce(p ->> 'notas', '')), 2000), '');
   borrados int := 0; creados int := 0;
 begin
@@ -688,7 +689,7 @@ begin
     begin
       n := n + public._generar_preventivo(r.id);
     exception when others then
-      raise notice 'Preventivo %: %', r.id, sqlerrm;
+      raise notice 'Mantenimiento programado %: %', r.id, sqlerrm;
     end;
   end loop;
   return n;
@@ -698,7 +699,7 @@ end $$;
 create or replace function public.mis_preventivos(p_cuenta uuid)
 returns json language plpgsql stable security definer set search_path = public as $$
 begin
-  if not public._coordina(p_cuenta) then raise exception 'No tenés permiso para ver los preventivos de esta empresa'; end if;
+  if not public._coordina(p_cuenta) then raise exception 'No tenés permiso para ver los mantenimientos programados de esta empresa'; end if;
   return coalesce((
     select json_agg(json_build_object(
       'id', p.id, 'cliente_id', p.cliente_id, 'cliente', c.nombre, 'color', c.color, 'es_empresa', c.es_empresa,
@@ -731,7 +732,7 @@ create or replace function public.generar_ticket_preventivo(
   p_cuenta uuid, p_planilla uuid, p_cliente uuid, p_direccion_id uuid, p_inicio timestamptz, p_minutos int,
   p_asignado uuid, p_titulo text default null, p_pedido text default null)
 returns json language plpgsql security definer set search_path = public as $$
-declare r json; v_titulo text := coalesce(nullif(trim(coalesce(p_titulo, '')), ''), 'Mantenimiento preventivo'); v_planilla text;
+declare r json; v_titulo text := coalesce(nullif(trim(coalesce(p_titulo, '')), ''), 'Mantenimiento programado'); v_planilla text;
 begin
   if not public._coordina(p_cuenta) then raise exception 'No tenés permiso para generar tickets en esta empresa'; end if;
   perform public._exigir_preventivo(p_cuenta);
@@ -818,7 +819,7 @@ declare
   v_fin timestamptz := ((p_hasta + 1)::timestamp at time zone 'America/Montevideo');
 begin
   if not (public._coordina(p_cuenta) or public.puede(p_cuenta, array['seguimiento'])) then
-    raise exception 'No tenés permiso para ver los preventivos de esta empresa';
+    raise exception 'No tenés permiso para ver los mantenimientos programados de esta empresa';
   end if;
   if p_hasta < p_desde or p_hasta - p_desde > 400 then raise exception 'Rango de fechas no válido'; end if;
   return coalesce((
@@ -943,7 +944,7 @@ begin
     perform cron.unschedule(jobid) from cron.job where jobname = 'talisto_preventivos';
     perform cron.schedule('talisto_preventivos', '5 9 * * *', 'select public.preventivos_tarea_diaria()');
   else
-    raise notice 'Esta base no tiene pg_cron: los preventivos se crean cuando alguien abre la agenda';
+    raise notice 'Esta base no tiene pg_cron: los mantenimientos programados se crean cuando alguien abre la agenda';
   end if;
 end $$;
 
