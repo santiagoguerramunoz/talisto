@@ -11,6 +11,7 @@ import { hhmm } from '@/lib/equipo';
 import { ESTADOS } from '@/lib/util';
 import { textoFechaCorta } from '@/lib/preventivos';
 import { armarInformePreventivo, resultadoItem } from '@/lib/informePreventivo';
+import { agruparVisitas } from '@/lib/equipos';
 
 const VISIBLES = 8;
 
@@ -34,7 +35,8 @@ export default function HistorialMantenimiento({ cuenta, clienteId, clienteNombr
       p_hasta: fechaISO(sumarDias(hoy, 60)),
       p_cliente: clienteId,
     });
-    setLista(error ? [] : data || []);
+    // con equipos (SQL 38) viene una fila por equipo: se muestran juntas, una tarjeta por visita
+    setLista(error ? [] : agruparVisitas(data || []));
   }, [cuenta, clienteId]);
 
   useEffect(() => {
@@ -66,7 +68,11 @@ export default function HistorialMantenimiento({ cuenta, clienteId, clienteNombr
       ) : (
         <ul className="space-y-2">
           {mostrar.map((h) => {
-            const alertas = (h.items || []).filter((it) => resultadoItem(it, (h.respuestas || {})[it.id]).estado === 'alerta');
+            const alertas = (h.equipos?.length ? h.equipos : [h]).flatMap((e) =>
+              (e.items || [])
+                .filter((it) => resultadoItem(it, (e.respuestas || {})[it.id]).estado === 'alerta')
+                .map((it) => `${e.codigo ? `${e.codigo} ` : ''}${it.titulo}: ${resultadoItem(it, e.respuestas[it.id]).texto}`)
+            );
             return (
               <li key={h.turno_id} className="tarjeta overflow-hidden">
                 <button type="button" className="block w-full p-3 text-left hover:bg-navy-850" onClick={() => setVer(h.turno_id)}>
@@ -84,7 +90,7 @@ export default function HistorialMantenimiento({ cuenta, clienteId, clienteNombr
                   <AvancePlanilla resumen={h.resumen} className="mt-2" />
                   {alertas.length > 0 && (
                     <span className="mt-1.5 line-clamp-2 block text-xs font-semibold text-red-300">
-                      {alertas.map((it) => `${it.titulo}: ${resultadoItem(it, h.respuestas[it.id]).texto}`).join(' · ')}
+                      {alertas.join(' · ')}
                     </span>
                   )}
                 </button>

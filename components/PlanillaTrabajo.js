@@ -12,6 +12,7 @@ import { mensajeError } from '@/lib/util';
 import { hhmm } from '@/lib/equipo';
 import { AVISO_SQL_36, UNIDADES, alerta, faltaSql36, numeroTexto, resumir, respondido, textoFechaCorta, textoRango } from '@/lib/preventivos';
 import { armarInformePreventivo, quitarFotoPreventivo, subirFotoPreventivo, textoCantidad, urlsFirmadas } from '@/lib/informePreventivo';
+import { cargarEquipos } from '@/lib/equipos';
 
 const UNIDADES_MATERIAL = ['u', 'kg', 'g', 'L', 'ml', 'm', 'm²', 'cm', 'rollo', 'caja', 'bolsa', 'h', ...UNIDADES.filter((u) => !['L', 'm', 'cm', 'h'].includes(u))];
 
@@ -251,14 +252,96 @@ function Materiales({ lista, editar, stock = [], onCambio }) {
 
 const sinVacios = (lista) => lista.filter((m) => String(m.item || '').trim());
 
+/** Resumen de varios equipos (igual que la base): faltan con el código adelante */
+function resumirEquipos(equipos, eq) {
+  const total = { total: 0, completos: 0, alertas: 0, faltan: [] };
+  equipos.forEach((e) => {
+    const r = resumir(e.items || [], eq[e.id]?.respuestas || {});
+    total.total += r.total;
+    total.completos += r.completos;
+    total.alertas += r.alertas;
+    total.faltan.push(...r.faltan.map((f) => `${e.codigo}: ${f}`));
+  });
+  return total;
+}
+
+/** Elegir qué equipos del cliente revisa este ticket (coordinación) */
+function ElegirEquipos({ abierto, cuenta, clienteId, actuales = [], onCerrar, onListo }) {
+  const [lista, setLista] = useState(null);
+  const [elegidos, setElegidos] = useState([]);
+  const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  useEffect(() => {
+    if (!abierto) return;
+    setError('');
+    setElegidos(actuales);
+    cargarEquipos(cuenta, clienteId).then(({ equipos, error: err }) => {
+      if (err) setError(mensajeError(err));
+      setLista(equipos.filter((e) => e.activo || actuales.includes(e.id)));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierto, cuenta, clienteId]);
+  if (!abierto) return null;
+  async function guardar() {
+    setGuardando(true);
+    const { error: err } = await supabase.rpc('equipos_del_ticket', { p_turno: onListo.turnoId, p_equipos: elegidos });
+    setGuardando(false);
+    if (err) return setError(mensajeError(err));
+    onListo.fn();
+  }
+  return (
+    <Modal
+      abierto
+      onCerrar={onCerrar}
+      titulo="Equipos de este ticket"
+      pie={
+        <button type="button" className="btn btn-menta w-full py-3 font-extrabold" onClick={guardar} disabled={guardando || lista === null}>
+          <Icon name="check" /> {guardando ? 'Guardando…' : 'Listo'}
+        </button>
+      }
+    >
+      {lista === null ? (
+        <p className="py-6 text-center text-tinta-400">Cargando…</p>
+      ) : lista.length === 0 ? (
+        <p className="rounded-xl bg-navy-850 p-3 text-sm text-tinta-300">{error || 'Este cliente no tiene equipos cargados. Cargalos desde su ficha (Clientes).'}</p>
+      ) : (
+        <div className="space-y-1.5">
+          <p className="mb-2 text-sm text-tinta-300">Cada equipo elegido tiene su planilla. Los que ya tienen algo cargado no se pueden sacar.</p>
+          {lista.map((e) => {
+            const si = elegidos.includes(e.id);
+            return (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => setElegidos((x) => (si ? x.filter((y) => y !== e.id) : [...x, e.id]))}
+                className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left ${si ? 'border-menta-400 bg-menta-500/10' : 'border-navy-700 bg-navy-850'}`}
+              >
+                <span className={`grid h-5 w-5 shrink-0 place-items-center rounded border ${si ? 'border-menta-400 bg-menta-400 text-navy-950' : 'border-tinta-500'}`}>
+                  {si && <Icon name="check" className="h-3.5 w-3.5" />}
+                </span>
+                <span className="font-mono text-xs font-extrabold text-menta-200">{e.codigo}</span>
+                <span className="min-w-0 flex-1 truncate text-sm">{e.nombre}</span>
+              </button>
+            );
+          })}
+          {error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 /**
  * Planilla de mantenimiento de un ticket: el operario tilda y carga los valores, saca fotos,
  * anota los materiales y el cliente firma; coordinación la ve y puede corregirla.
+ * Con equipos (SQL 38) hay una planilla por equipo; la firma, los materiales y las fotos generales son de la visita.
  * onGuardado(resumen) · onFirmado({ firmado, sin_firma, firma_ruta })
  */
 export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onGuardado, onFirmado }) {
   const [datos, setDatos] = useState(null);
   const [respuestas, setRespuestas] = useState({});
+  const [eq, setEq] = useState({}); // { [id del registro del equipo]: { respuestas, observaciones } }
+  const [sel, setSel] = useState(null); // equipo elegido
   const [observaciones, setObservaciones] = useState('');
   const [materiales, setMateriales] = useState([]);
   const [fotos, setFotos] = useState([]);
@@ -268,10 +351,12 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
   const [visor, setVisor] = useState(null);
   const [firmando, setFirmando] = useState(false);
   const [informe, setInforme] = useState(false);
+  const [elegir, setElegir] = useState(false);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [marcarFalta, setMarcarFalta] = useState(false);
   const [cambios, setCambios] = useState(false);
+  const [recargar, setRecargar] = useState(0);
 
   useEffect(() => {
     if (!abierto || !turnoId) return undefined;
@@ -294,6 +379,8 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
       }
       setDatos(data);
       setRespuestas(data.respuestas || {});
+      setEq(Object.fromEntries((data.equipos || []).map((e) => [e.id, { respuestas: e.respuestas || {}, observaciones: e.observaciones || '' }])));
+      setSel((x) => ((data.equipos || []).some((e) => e.id === x) ? x : data.equipos?.[0]?.id || null));
       setObservaciones(data.observaciones || '');
       setMateriales((data.materiales || []).map((m) => ({ ...m, cantidad: m.cantidad === null || m.cantidad === undefined ? '' : String(m.cantidad).replace('.', ',') })));
       setFotos(data.fotos || []);
@@ -304,10 +391,12 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
     return () => {
       vivo = false;
     };
-  }, [abierto, turnoId]);
+  }, [abierto, turnoId, recargar]);
 
+  const equipos = useMemo(() => datos?.equipos || [], [datos]);
+  const conEquipos = equipos.length > 0;
   const items = useMemo(() => datos?.items || [], [datos]);
-  const resumen = useMemo(() => resumir(items, respuestas), [items, respuestas]);
+  const resumen = useMemo(() => (conEquipos ? resumirEquipos(equipos, eq) : resumir(items, respuestas)), [conEquipos, equipos, eq, items, respuestas]);
 
   if (!abierto) return null;
   const editar = !!datos?.puede_editar;
@@ -315,12 +404,15 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
   const conInforme = !!datos && !datos.vacio && Array.isArray(datos.fotos);
   const firmado = !!firma.ruta;
   const sinFirma = !firmado && !!firma.motivo;
+  const actual = conEquipos ? equipos.find((e) => e.id === sel) || equipos[0] : null;
+  const posActual = actual ? equipos.indexOf(actual) : -1;
 
   async function guardar() {
     setError('');
     setGuardando(true);
-    const params = { p_turno: turnoId, p_respuestas: respuestas, p_observaciones: observaciones };
+    const params = { p_turno: turnoId, p_respuestas: conEquipos ? {} : respuestas, p_observaciones: observaciones };
     if (conInforme) params.p_materiales = sinVacios(materiales).map((m) => ({ ...m, cantidad: String(m.cantidad ?? '').replace(',', '.') }));
+    if (conEquipos) params.p_equipos = Object.fromEntries(equipos.map((e) => [e.id, { respuestas: eq[e.id]?.respuestas || {}, observaciones: eq[e.id]?.observaciones || '' }]));
     const { data, error: err } = await supabase.rpc('guardar_planilla_turno', params);
     setGuardando(false);
     if (err) return setError(mensajeError(err));
@@ -330,12 +422,12 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
     onGuardado?.(data);
   }
 
-  async function subir(archivos, item = null) {
+  async function subir(archivos, item = null, registro = null) {
     setError('');
     for (const archivo of archivos) {
       setSubiendo((n) => n + 1);
       try {
-        const foto = await subirFotoPreventivo({ cuenta: datos.cuenta, turnoId, archivo, item });
+        const foto = await subirFotoPreventivo({ cuenta: datos.cuenta, turnoId, archivo, item, registro });
         setFotos((x) => [...x, foto]);
         setUrls((u) => ({ ...u, [foto.ruta]: URL.createObjectURL(archivo) }));
       } catch (e) {
@@ -373,8 +465,41 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
   }
 
   const fecha = datos?.inicio ? new Date(datos.inicio) : null;
-  const fotosGenerales = fotos.filter((f) => !f.item || !items.some((it) => it.id === f.item));
-  const tituloFoto = (f) => (f?.item ? items.find((it) => it.id === f.item)?.titulo : null);
+  const esDeEquipo = (f) => !!f.registro && equipos.some((e) => e.id === f.registro);
+  const fotosGenerales = conEquipos ? fotos.filter((f) => !esDeEquipo(f)) : fotos.filter((f) => !f.item || !items.some((it) => it.id === f.item));
+  const tituloFoto = (f) => {
+    if (!f) return null;
+    if (f.registro) {
+      const e = equipos.find((x) => x.id === f.registro);
+      if (e) return [e.codigo, f.item ? e.items.find((it) => it.id === f.item)?.titulo : null].filter(Boolean).join(' · ');
+    }
+    return f.item ? items.find((it) => it.id === f.item)?.titulo : null;
+  };
+  const resumenDe = (e) => resumir(e.items || [], eq[e.id]?.respuestas || {});
+
+  const listaItems = (lista, resps, onResp, fotosDe, alSubir, prefijo = '') => (
+    <ul className="space-y-2">
+      {lista.map((it) => (
+        <Item
+          key={`${prefijo}${it.id}`}
+          it={it}
+          r={resps[it.id]}
+          editar={editar}
+          marcarFalta={marcarFalta}
+          conFotos={conInforme}
+          fotos={fotosDe(it)}
+          urls={urls}
+          subiendo={subiendo > 0}
+          onFotos={(l) => alSubir(l, it.id)}
+          onVer={setVisor}
+          onCambio={(r) => {
+            setCambios(true);
+            onResp(it.id, r);
+          }}
+        />
+      ))}
+    </ul>
+  );
 
   return (
     <>
@@ -389,7 +514,7 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
                 <Icon name="check" /> {guardando ? 'Guardando…' : 'Guardar planilla'}
               </button>
               {resumen.faltan.length > 0 ? (
-                <p className="text-center text-xs text-tinta-400">Podés guardar a medias. Para finalizar el ticket tienen que estar todos los marcados con *.</p>
+                <p className="text-center text-xs text-tinta-400">Podés guardar a medias. Para finalizar el ticket tienen que estar todos los marcados con *{conEquipos && equipos.length > 1 ? ' en todos los equipos' : ''}.</p>
               ) : conInforme && !firmado && !sinFirma ? (
                 <p className="text-center text-xs text-tinta-400">Para finalizar el ticket falta la firma del cliente.</p>
               ) : null}
@@ -437,30 +562,121 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
               <p className="rounded-xl bg-navy-850 p-2.5 text-xs text-tinta-400">Ticket cerrado. Solo coordinación puede corregir la planilla.</p>
             )}
 
-            <ul className="space-y-2">
-              {items.map((it) => (
-                <Item
-                  key={it.id}
-                  it={it}
-                  r={respuestas[it.id]}
-                  editar={editar}
-                  marcarFalta={marcarFalta}
-                  conFotos={conInforme}
-                  fotos={fotos.filter((f) => f.item === it.id)}
-                  urls={urls}
-                  subiendo={subiendo > 0}
-                  onFotos={(lista) => subir(lista, it.id)}
-                  onVer={setVisor}
-                  onCambio={(r) => {
-                    setCambios(true);
-                    setRespuestas((x) => ({ ...x, [it.id]: r }));
-                  }}
-                />
-              ))}
-            </ul>
+            {conEquipos ? (
+              <>
+                {/* Un botón por equipo: verde completo, ámbar le falta, rojo con alertas */}
+                <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+                  {equipos.map((e) => {
+                    const r = resumenDe(e);
+                    const completo = r.faltan.length === 0;
+                    return (
+                      <button
+                        key={e.id}
+                        type="button"
+                        onClick={() => setSel(e.id)}
+                        aria-pressed={actual?.id === e.id}
+                        className={`shrink-0 rounded-xl border px-3 py-1.5 text-left ${actual?.id === e.id ? 'border-menta-400 bg-menta-500/10' : 'border-navy-700 bg-navy-850'}`}
+                      >
+                        <span className="block font-mono text-xs font-extrabold text-menta-200">{e.codigo}</span>
+                        <span className={`block text-[11px] font-bold ${r.alertas ? 'text-red-300' : completo ? 'text-menta-300' : 'text-amber-300'}`}>
+                          {r.alertas ? `${r.alertas} alerta${r.alertas === 1 ? '' : 's'}` : completo ? '✓ Completo' : `${r.completos}/${r.total}`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {datos.puede_cambiar_equipos && (
+                    <button type="button" className="shrink-0 rounded-xl border border-dashed border-navy-600 px-3 py-1.5 text-xs font-bold text-tinta-300" onClick={() => setElegir(true)} disabled={cambios} title={cambios ? 'Guardá la planilla primero' : 'Elegir equipos'}>
+                      <Icon name="editar" className="mr-1 inline h-3.5 w-3.5" /> Equipos
+                    </button>
+                  )}
+                </div>
+
+                {actual && (
+                  <div className="space-y-2.5 rounded-2xl border border-navy-700 p-3">
+                    <div>
+                      <p className="font-bold">
+                        <span className="mr-1.5 rounded-lg bg-navy-700 px-2 py-0.5 font-mono text-xs font-extrabold text-menta-200">{actual.codigo}</span>
+                        {actual.equipo}
+                      </p>
+                      <p className="mt-1 text-xs text-tinta-400">
+                        {[actual.tipo, actual.ubicacion, actual.marca, actual.modelo, `Planilla: ${actual.nombre}`].filter(Boolean).join(' · ')}
+                      </p>
+                      <AvancePlanilla resumen={resumenDe(actual)} className="mt-2" />
+                    </div>
+                    {(actual.items || []).length === 0 ? (
+                      <p className="rounded-xl bg-navy-850 p-3 text-sm text-tinta-400">Este equipo no tiene planilla de control: elegile una en su ficha (Clientes) o en su tipo de equipo.</p>
+                    ) : (
+                      listaItems(
+                        actual.items,
+                        eq[actual.id]?.respuestas || {},
+                        (itemId, r) => setEq((x) => ({ ...x, [actual.id]: { ...(x[actual.id] || {}), respuestas: { ...(x[actual.id]?.respuestas || {}), [itemId]: r } } })),
+                        (it) => fotos.filter((f) => f.registro === actual.id && f.item === it.id),
+                        (l, itemId) => subir(l, itemId, actual.id),
+                        `${actual.id}-`
+                      )
+                    )}
+                    <div>
+                      <label className="etiqueta" htmlFor="pl-obs-eq">Observaciones de {actual.codigo}</label>
+                      {editar ? (
+                        <textarea
+                          id="pl-obs-eq"
+                          rows={2}
+                          className="campo"
+                          value={eq[actual.id]?.observaciones || ''}
+                          maxLength={2000}
+                          onChange={(e) => {
+                            setCambios(true);
+                            const v = e.target.value;
+                            setEq((x) => ({ ...x, [actual.id]: { ...(x[actual.id] || {}), observaciones: v } }));
+                          }}
+                          placeholder="Lo que viste o hiciste en este equipo"
+                        />
+                      ) : (
+                        <p className="whitespace-pre-line rounded-xl bg-navy-850 p-3 text-sm text-tinta-200">{eq[actual.id]?.observaciones || 'Sin observaciones.'}</p>
+                      )}
+                    </div>
+                    {conInforme && (
+                      <div>
+                        <MiniFotos fotos={fotos.filter((f) => f.registro === actual.id && !f.item)} urls={urls} onVer={setVisor} />
+                        {editar && (
+                          <BotonFoto className="btn btn-sec mt-2 w-full py-2 text-sm font-bold" onArchivos={(l) => subir(l, null, actual.id)} disabled={subiendo > 0 || fotos.length >= 40}>
+                            <Icon name="camara" className="h-4 w-4" /> Fotos de {actual.codigo}
+                          </BotonFoto>
+                        )}
+                      </div>
+                    )}
+                    {equipos.length > 1 && (
+                      <div className="flex justify-between gap-2 text-sm font-bold">
+                        <button type="button" className="text-tinta-300 disabled:opacity-30" onClick={() => setSel(equipos[posActual - 1]?.id)} disabled={posActual <= 0}>
+                          ← {equipos[posActual - 1]?.codigo || ''}
+                        </button>
+                        <button type="button" className="text-menta-300 disabled:opacity-30" onClick={() => setSel(equipos[posActual + 1]?.id)} disabled={posActual >= equipos.length - 1}>
+                          {equipos[posActual + 1]?.codigo || ''} →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                {items.length === 0 && datos.puede_cambiar_equipos && (
+                  <button type="button" className="btn btn-sec w-full py-2.5 text-sm font-bold" onClick={() => setElegir(true)}>
+                    <Icon name="mas" className="h-4 w-4" /> Elegir los equipos que se revisan
+                  </button>
+                )}
+                {listaItems(
+                  items,
+                  respuestas,
+                  (itemId, r) => setRespuestas((x) => ({ ...x, [itemId]: r })),
+                  (it) => fotos.filter((f) => f.item === it.id),
+                  (l, itemId) => subir(l, itemId)
+                )}
+              </>
+            )}
 
             <div>
-              <label className="etiqueta" htmlFor="pl-obs">Observaciones</label>
+              <label className="etiqueta" htmlFor="pl-obs">{conEquipos ? 'Observaciones generales' : 'Observaciones'}</label>
               {editar ? (
                 <textarea
                   id="pl-obs"
@@ -496,7 +712,7 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <p className="etiqueta mb-0">Fotos de evidencia</p>
+                    <p className="etiqueta mb-0">{conEquipos ? 'Fotos generales de la visita' : 'Fotos de evidencia'}</p>
                     {subiendo > 0 && <span className="text-xs font-semibold text-menta-300">Subiendo {subiendo}…</span>}
                   </div>
                   <MiniFotos fotos={fotosGenerales} urls={urls} onVer={setVisor} />
@@ -569,6 +785,21 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
             setUrls((u) => ({ ...u, ...mapa }));
           }
           onFirmado?.({ firmado: !!r.firma_ruta, sin_firma: !!r.sin_firma_motivo, firma_ruta: r.firma_ruta || null });
+        }}
+      />
+
+      <ElegirEquipos
+        abierto={elegir}
+        cuenta={datos?.cuenta}
+        clienteId={datos?.cliente_id}
+        actuales={equipos.map((e) => e.equipo_id).filter(Boolean)}
+        onCerrar={() => setElegir(false)}
+        onListo={{
+          turnoId,
+          fn: () => {
+            setElegir(false);
+            setRecargar((n) => n + 1);
+          },
         }}
       />
 

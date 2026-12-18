@@ -11,6 +11,8 @@ import { combinar, DIA_LETRA, fechaISO, SEMANA_ORDEN, sumarDias } from '@/lib/fe
 import { useEquipoAsignable } from '@/lib/equipo';
 import { mensajeError } from '@/lib/util';
 import { AVISO_SQL_36, faltaSql36, proximasFechas, textoFechaCorta, textoFrecuencia } from '@/lib/preventivos';
+import { cargarEquipos } from '@/lib/equipos';
+import FormEquipo from './FormEquipo';
 
 const DURACIONES = [
   [30, '30 min'],
@@ -56,6 +58,9 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [hecho, setHecho] = useState(null);
+  // Equipos del cliente (SQL 38): null = todavía no se corrió el SQL (se programa como antes)
+  const [equiposCli, setEquiposCli] = useState(null);
+  const [nuevoEquipo, setNuevoEquipo] = useState(false);
   const esDueno = panel?.yo?.id === cuenta;
 
   useEffect(() => {
@@ -87,6 +92,7 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
       cliente_id: p?.cliente_id || inicial?.cliente_id || '',
       direccion_id: p?.direccion_id || '',
       planilla_id: p?.planilla_id || '',
+      equipos: (p?.equipos || []).map((e) => e.id),
       asignado_a: p?.asignado_a || '',
       notas: p?.notas || '',
       frecuencia: p?.frecuencia || 'semanal',
@@ -112,6 +118,16 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cliente]);
 
+  // los equipos del cliente elegido
+  useEffect(() => {
+    if (!abierto || !f?.cliente_id) {
+      setEquiposCli((x) => (x === null ? null : []));
+      return;
+    }
+    cargarEquipos(cuenta, f.cliente_id).then(({ equipos, error: err }) => setEquiposCli(err ? null : equipos));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierto, cuenta, f?.cliente_id]);
+
   const proximas = useMemo(() => (f && f.modo === 'repite' ? proximasFechas(f, 4) : []), [f]);
 
   if (!abierto || !f) return null;
@@ -128,7 +144,8 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
   async function guardar() {
     setError('');
     if (!f.cliente_id) return setError('Elegí el cliente.');
-    if (!f.planilla_id && !window.confirm('No elegiste planilla: el operario no va a tener nada para tildar ni valores para cargar. ¿Seguir igual?')) return;
+    const conEquipos = equiposCli !== null;
+    if (!f.planilla_id && !(conEquipos && f.equipos.length) && !window.confirm('No elegiste equipos ni planilla: el operario no va a tener nada para tildar ni valores para cargar. ¿Seguir igual?')) return;
     setGuardando(true);
     if (!repite) {
       const { data, error: err } = await supabase.rpc('generar_ticket_preventivo', {
@@ -141,6 +158,7 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
         p_asignado: f.asignado_a || null,
         p_titulo: null,
         p_pedido: f.notas.trim() || null,
+        ...(conEquipos ? { p_equipos: f.equipos } : {}),
       });
       setGuardando(false);
       if (err) return setError(faltaSql36(err) ? AVISO_SQL_36 : mensajeError(err));
@@ -170,6 +188,7 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
         hasta: f.hasta || null,
         anticipacion: Number(f.anticipacion) || 0,
         activo: f.activo,
+        ...(conEquipos ? { equipos: f.equipos } : {}),
       },
     });
     setGuardando(false);
@@ -232,10 +251,11 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
   }
 
   return (
+    <>
     <Modal
       abierto
       onCerrar={() => !guardando && onCerrar()}
-      titulo={programacion ? 'Editar preventivo' : 'Mantenimiento preventivo'}
+      titulo={programacion ? 'Editar mantenimiento programado' : 'Mantenimiento programado'}
       pie={
         <div className="flex gap-2">
           {programacion?.id && (
@@ -267,7 +287,7 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
         {/* Cliente y lugar */}
         <section className="space-y-2">
           <label className="etiqueta" htmlFor="fp-cli">Cliente</label>
-          <select id="fp-cli" className="campo" value={f.cliente_id} onChange={(e) => set({ cliente_id: e.target.value, direccion_id: '' })}>
+          <select id="fp-cli" className="campo" value={f.cliente_id} onChange={(e) => set({ cliente_id: e.target.value, direccion_id: '', equipos: [] })}>
             <option value="">— Elegí el cliente —</option>
             {clientes.map((c) => (
               <option key={c.id} value={c.id}>{c.nombre}{c.es_empresa ? ' (empresa)' : ''}</option>
@@ -294,9 +314,43 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
           )}
         </section>
 
+        {/* Equipos (SQL 38): cada uno con su planilla */}
+        {equiposCli !== null && f.cliente_id && (
+          <section className="space-y-1.5">
+            <p className="etiqueta">Equipos que se revisan</p>
+            {equiposCli.filter((e) => e.activo || f.equipos.includes(e.id)).length === 0 ? (
+              <p className="rounded-xl bg-navy-850 p-3 text-xs text-tinta-300">Este cliente todavía no tiene equipos cargados.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {equiposCli
+                  .filter((e) => e.activo || f.equipos.includes(e.id))
+                  .map((e) => {
+                    const si = f.equipos.includes(e.id);
+                    return (
+                      <button
+                        key={e.id}
+                        type="button"
+                        className={`chip ${si ? 'chip-activo' : ''}`}
+                        onClick={() => set({ equipos: si ? f.equipos.filter((x) => x !== e.id) : [...f.equipos, e.id] })}
+                        aria-pressed={si}
+                        title={[e.nombre, e.ubicacion, e.planilla ? `Planilla: ${e.planilla}` : 'Sin planilla propia'].filter(Boolean).join(' · ')}
+                      >
+                        <b className="font-mono">{e.codigo}</b> {e.nombre}
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
+            <button type="button" className="text-xs font-bold text-menta-300" onClick={() => setNuevoEquipo(true)}>
+              + Cargar un equipo nuevo
+            </button>
+            {f.equipos.length > 0 && <p className="text-xs text-tinta-500">Cada equipo lleva su planilla (la suya o la de su tipo). La de abajo es para los que no tienen.</p>}
+          </section>
+        )}
+
         {/* Planilla */}
         <section className="space-y-1.5">
-          <label className="etiqueta" htmlFor="fp-pla">Planilla de control</label>
+          <label className="etiqueta" htmlFor="fp-pla">{equiposCli !== null && f.equipos.length ? 'Planilla para los equipos que no tienen una' : 'Planilla de control'}</label>
           <select id="fp-pla" className="campo" value={f.planilla_id} onChange={(e) => set({ planilla_id: e.target.value })}>
             <option value="">— Sin planilla —</option>
             {elegibles.map((p) => (
@@ -432,11 +486,24 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
         <section>
           <label className="etiqueta" htmlFor="fp-notas">Indicaciones para el operario</label>
           <textarea id="fp-notas" rows={2} className="campo" value={f.notas} onChange={(e) => set({ notas: e.target.value })} maxLength={2000} placeholder="Ej. Pedir la llave en portería. Revisar también la bomba del sótano." />
-          <p className="mt-1 text-xs text-tinta-500">La tarea es siempre "Mantenimiento preventivo"{f.planilla_id ? ' con su planilla' : ''}.</p>
+          <p className="mt-1 text-xs text-tinta-500">La tarea es siempre "Mantenimiento programado"{f.equipos?.length ? ' con la planilla de cada equipo' : f.planilla_id ? ' con su planilla' : ''}.</p>
         </section>
 
         {error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
       </div>
     </Modal>
+    <FormEquipo
+      abierto={nuevoEquipo}
+      cuenta={cuenta}
+      cliente={cliente}
+      onCerrar={() => setNuevoEquipo(false)}
+      onGuardado={async (r) => {
+        setNuevoEquipo(false);
+        const { equipos } = await cargarEquipos(cuenta, f.cliente_id);
+        setEquiposCli(equipos);
+        if (r?.id) setF((x) => ({ ...x, equipos: [...x.equipos, r.id] }));
+      }}
+    />
+    </>
   );
 }

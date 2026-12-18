@@ -262,6 +262,19 @@ Correr `supabase/37_preventivo_informe.sql` (después del 36; se puede correr m�
 - **Excel con valores y gráficos** (ficha del cliente o Preventivos → *Resultados*, por período): hoja *Resumen*, hoja *Gráficos* con la evolución de cada valor medido y el rango correcto como línea punteada, una hoja por cliente y planilla con todos los valores (fuera de rango en rojo) y la hoja *Materiales* con los totales.
 - **Pruebas**: `supabase/pruebas/37_preventivo_informe_pruebas.sql` (4 grupos: fotos, materiales, firma e informe / historial). No guarda nada.
 
+### Equipos con número, link del cliente y etiquetas QR (SQL 38)
+
+**Orden:** primero subí el código (git push → Vercel publica solo) y recién después corré `supabase/38_equipos.sql` en el SQL Editor (después del 37; se puede correr más de una vez). Así nadie ve planillas vacías en el medio. Antes de tocar nada guarda una copia de las planillas en `_respaldo_registros_38`.
+
+- **Equipos**: cada cosa que se mantiene (un sistema de cámaras, una piscina, cada aire…) es un equipo con su código: `CCTV-001`, `PIS-003`, `AA-012`. El prefijo sale del tipo de equipo (Mantenimientos → *Equipos*; la cuenta principal cambia prefijos y la planilla por defecto de cada tipo). Se cargan desde la ficha del cliente (*Equipos* → *+ Equipo*), con dirección, ubicación, marca, modelo, serie y otros datos.
+- **Una visita, varios equipos**: al programar (o en un ticket suelto) se eligen los equipos; cada uno lleva su planilla (la suya, la de la programación o la de su tipo). El operario los recorre uno por uno; la firma, los materiales y las fotos generales son de la visita. Coordinación puede cambiar los equipos de un ticket abierto desde la planilla.
+- **Historial por equipo**: en la ficha del cliente, cada equipo con su último y próximo mantenimiento, los gráficos de los valores medidos y el informe PDF de ese equipo. El informe de la visita trae una sección por equipo. El Excel saca una hoja por equipo.
+- **Link del cliente** (`/c/…`, ficha del cliente → *Link*): el cliente ve sus equipos, el historial, los gráficos y baja los PDF, sin cuenta. Solo ve lo finalizado. Se puede hacer uno nuevo (el anterior deja de andar) o apagarlo. Necesita `SUPABASE_SERVICE_ROLE_KEY` en Vercel (ya está para Mercado Pago).
+- **Etiquetas QR** (ficha del cliente → *QR*): para pegar en cada equipo. El técnico la escanea y abre el equipo o el ticket del día; el cliente con su link ve el historial; cualquier otro ve solo el código y quién lo mantiene.
+- Lo que ya estaba cargado pasa solo: un equipo por cada cliente, dirección y planilla, y cada ticket queda con su equipo.
+- **Más adelante**: el link del cliente ya tiene lugar para invitarlo a pedir otros servicios en la app (`MOSTRAR_OTROS_SERVICIOS` en `lib/portal.js`, hoy apagado).
+- **Pruebas**: `supabase/pruebas/38_equipos_pruebas.sql` (7 grupos: tipos y códigos, programación con equipos, planilla por equipo y cierre, historial e informe, link del cliente y QR, aislamiento, borrar). No guarda nada.
+
 ### 17. Seguridad
 
 - La base controla todo (no la pantalla): cada cuenta solo ve y cambia lo suyo o lo que su rol permite, nadie puede pasar datos de una cuenta a otra, sin sesión solo se ve lo público, y las funciones internas no se pueden llamar desde afuera.

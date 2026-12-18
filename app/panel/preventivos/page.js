@@ -9,6 +9,7 @@ import FormPreventivo from '@/components/FormPreventivo';
 import PlanillaTrabajo, { AvancePlanilla } from '@/components/PlanillaTrabajo';
 import ArchivoListo from '@/components/ArchivoListo';
 import ExcelMantenimientos from '@/components/ExcelMantenimientos';
+import EquiposEmpresa from '@/components/EquiposEmpresa';
 import { usePanel } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
 import { esBusiness } from '@/lib/planes';
@@ -21,6 +22,7 @@ import { armarInformePreventivo } from '@/lib/informePreventivo';
 const PESTANAS = [
   ['programados', 'Programados', 'repetir'],
   ['resultados', 'Resultados', 'documento'],
+  ['equipos', 'Equipos', 'herramienta'],
   ['planillas', 'Planillas', 'editar'],
 ];
 const ESTADO_TICKET = {
@@ -120,12 +122,12 @@ export default function Preventivos() {
           <Icon name="izq" />
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-extrabold">Preventivos</h1>
+          <h1 className="truncate text-2xl font-extrabold">Mantenimientos</h1>
           {empresa && <p className="truncate text-xs font-semibold text-menta-300">{empresa.nombre}</p>}
         </div>
       </div>
       {business && coordina && (
-        <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-navy-900 p-1 text-sm font-bold" role="tablist">
+        <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-navy-900 p-1 text-sm font-bold" role="tablist">
           {PESTANAS.map(([v, t, ic]) => (
             <button
               key={v}
@@ -135,7 +137,7 @@ export default function Preventivos() {
               onClick={() => setPestana(v)}
               className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 ${pestana === v ? 'bg-navy-700 text-tinta-100' : 'text-tinta-400'}`}
             >
-              <Icon name={ic} className="h-4 w-4" /> {t}
+              <Icon name={ic} className="hidden h-4 w-4 sm:block" /> {t}
             </button>
           ))}
         </div>
@@ -224,7 +226,10 @@ export default function Preventivos() {
                           {textoFrecuencia(p)} · {p.hora}
                         </span>
                         <span className="mt-0.5 block text-xs text-tinta-400">
-                          {[p.planilla ? `Planilla: ${p.planilla}` : 'Sin planilla', p.asignado || 'Sin asignar'].join(' · ')}
+                          {[
+                            p.equipos?.length ? `Equipos: ${p.equipos.map((e) => e.codigo).join(', ')}` : p.planilla ? `Planilla: ${p.planilla}` : 'Sin planilla',
+                            p.asignado || 'Sin asignar',
+                          ].join(' · ')}
                         </span>
                         {p.activo && (
                           <span className="mt-1 block text-xs text-tinta-300">
@@ -285,6 +290,9 @@ export default function Preventivos() {
             )}
           </>
         )}
+
+        {/* ---------------- Equipos (SQL 38) ---------------- */}
+        {pestana === 'equipos' && <EquiposEmpresa cuenta={cuenta} esDueno={esDueno} planillas={planillas.lista} />}
 
         {/* ---------------- Planillas ---------------- */}
         {pestana === 'planillas' && (
