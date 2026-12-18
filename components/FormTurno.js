@@ -51,7 +51,7 @@ export default function FormTurno({
   const [form, setForm] = useState(null);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
-  // Mantenimiento preventivo (SQL 36): planilla de control del trabajo
+  // Mantenimiento programado (SQL 36): planilla de control del trabajo
   const usaPlanillas = esBusiness(panel?.plan?.plan);
   const [planillas, setPlanillas] = useState([]);
   const [registro, setRegistro] = useState(null);

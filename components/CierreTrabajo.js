@@ -136,7 +136,7 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
   const resultado = opcion === 'finalizar' ? (cancelado ? 'cancelado' : 'finalizado') : opcion;
 
   const puedeCotizar = (resultado === 'finalizado' || resultado === 'multidia') && (item.rpc === 'ticket' || item.rpc === 'turno') && !!cuenta;
-  // Mantenimiento preventivo (SQL 36): para terminarlo, la planilla tiene que estar completa
+  // Mantenimiento programado (SQL 36): para terminarlo, la planilla tiene que estar completa
   const faltanPlanilla = item.planilla?.resumen?.faltan || [];
   const planillaIncompleta = resultado === 'finalizado' && faltanPlanilla.length > 0;
   // SQL 37: y el cliente tiene que firmar (o queda escrito por qué no firmó)

@@ -46,7 +46,7 @@ function Contador({ valor, min = 1, max = 60, onChange, sufijo }) {
 }
 
 /**
- * Ticket de Mantenimiento preventivo: una sola vez o programado
+ * Ticket de Mantenimiento programado: una sola vez o con repetición
  * (todos los sábados, cada 2 sábados, todos los 15 de cada mes, cada N días).
  */
 export default function FormPreventivo({ abierto, cuenta, programacion = null, inicial = null, onCerrar, onGuardado }) {
@@ -156,7 +156,7 @@ export default function FormPreventivo({ abierto, cuenta, programacion = null, i
         p_inicio: combinar(f.fecha, f.hora).toISOString(),
         p_minutos: Number(f.minutos) || 60,
         p_asignado: f.asignado_a || null,
-        p_titulo: null,
+        p_titulo: 'Mantenimiento programado',
         p_pedido: f.notas.trim() || null,
         ...(conEquipos ? { p_equipos: f.equipos } : {}),
       });

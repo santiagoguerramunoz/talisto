@@ -54,7 +54,7 @@ function AgendaCompleta({ onVerMios }) {
   const [jornadaVer, setJornadaVer] = useState(null);
   const [coordinarDesde, setCoordinarDesde] = useState(null);
   const [nuevoPreventivo, setNuevoPreventivo] = useState(false);
-  // Mantenimiento preventivo (Business, SQL 36): quien organiza la agenda lo programa
+  // Mantenimiento programado (Business, SQL 36): quien organiza la agenda lo programa
   const conPreventivos = esBusiness(panel.plan?.plan) && (!empresa || ['agenda', 'tickets_asignar'].some((p) => (panel.permisos || []).includes(p)));
 
   const [desde, hasta] = useMemo(() => {
@@ -123,8 +123,8 @@ function AgendaCompleta({ onVerMios }) {
             <button onClick={() => setFecha(inicioDia(new Date()))} className="chip chip-activo">Hoy</button>
           )}
           {conPreventivos && (
-            <Link href="/panel/preventivos" className="chip shrink-0" aria-label="Preventivos">
-              <Icon name="repetir" className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Preventivos</span>
+            <Link href="/panel/preventivos" className="chip shrink-0" aria-label="Mantenimientos programados">
+              <Icon name="repetir" className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Programados</span>
             </Link>
           )}
           {equipo.puedeMonitorear && equipo.disponible && (
@@ -203,7 +203,7 @@ function AgendaCompleta({ onVerMios }) {
                   setNuevoPreventivo(true);
                 }}
               >
-                <Icon name="repetir" className="h-5 w-5 text-menta-400" /> Mantenimiento preventivo
+                <Icon name="repetir" className="h-5 w-5 text-menta-400" /> Mantenimiento programado
               </button>
             )}
             <button
@@ -464,7 +464,7 @@ function VistaDia({ fecha, datos, indice, onEvento, onHora, nombreDe }) {
               </p>
               <p className="truncate text-xs text-tinta-300">
                 {ev.tipo === 'relevamiento' ? (ev.flexible ? 'Relevar entre ' : 'Relevar ') : ''}
-                {ev.turno?.preventivo_id ? 'Preventivo · ' : ''}
+                {ev.turno?.preventivo_id ? 'Programado · ' : ''}
                 {textoHora(ev.ini)}–{textoHora(Math.min(ev.fin, 1439))}
                 {ev.clase === 'jornada' ? ` · ${ev.leyenda}` : ''}
                 {ev.clase === 'orden' && estadoTrabajo(ev.estado) !== 'pendiente' ? ` · ${ESTADOS_TRABAJO[estadoTrabajo(ev.estado)]?.texto}` : ''}

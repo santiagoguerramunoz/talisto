@@ -16,7 +16,7 @@ import { agruparVisitas } from '@/lib/equipos';
 const VISIBLES = 8;
 
 /**
- * Historial de mantenimientos preventivos de un cliente (SQL 37): cada visita con su planilla,
+ * Historial de mantenimientos programados de un cliente (SQL 37): cada visita con su planilla,
  * el informe PDF para mandarle y el Excel con los valores y gráficos.
  * Si no hay mantenimientos (o el SQL 37 no está), no muestra nada.
  */

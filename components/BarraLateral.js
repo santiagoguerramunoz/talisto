@@ -65,7 +65,7 @@ export default function BarraLateral({ nav, activo, pathname }) {
         {equipo.puedeMonitorear && equipo.disponible && (
           <Item href="/panel/equipo" icono="ruta" texto="Equipo en ruta" activo={pathname.startsWith('/panel/equipo')} />
         )}
-        {conPreventivos && <Item href="/panel/preventivos" icono="repetir" texto="Preventivos" activo={pathname.startsWith('/panel/preventivos')} />}
+        {conPreventivos && <Item href="/panel/preventivos" icono="repetir" texto="Mant. programados" activo={pathname.startsWith('/panel/preventivos')} />}
         {conEquipo && <Item href="/panel/avisos" icono="campana" texto="Avisos" activo={pathname.startsWith('/panel/avisos')} insignia={sinLeer} />}
         {panel.empresa && <Item href="/panel/mi-stock" icono="caja" texto="Mi stock" activo={pathname.startsWith('/panel/mi-stock')} />}
       </nav>
