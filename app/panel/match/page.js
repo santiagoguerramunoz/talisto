@@ -8,6 +8,7 @@ import ArchivosMatch from '@/components/ArchivosMatch';
 import ServiciosDisponibles from '@/components/ServiciosDisponibles';
 import { usePanel } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
+import { cargarConfig } from '@/lib/configPublica';
 import { DEPARTAMENTOS, mensajeError } from '@/lib/util';
 import { DetallePuntos, Estado, Estrellas, MENSAJE_FALTA_SQL, PREFERENCIAS, ResumenCalificacion, notaTexto, diaLargo, fecha, hora, mayus, pesos, sinMatch } from '@/lib/match';
 import { useMarca } from '@/components/MarcaContexto';
@@ -43,7 +44,7 @@ function Match() {
     if (!cuenta) return;
     const [{ data, error: err }, { data: urg }] = await Promise.all([
       supabase.rpc('match_bandeja', { p_cuenta: cuenta }),
-      supabase.from('configuracion').select('*').eq('id', 1).maybeSingle(),
+      cargarConfig(),
     ]);
     if (err) return setError(sinMatch(err) ? MENSAJE_FALTA_SQL : mensajeError(err));
     setError('');

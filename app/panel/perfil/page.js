@@ -13,6 +13,7 @@ import MiUbicacion from '@/components/MiUbicacion';
 import { NOMBRE_PLAN, esPro, textoVencimiento } from '@/lib/planes';
 import { usePanel } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
+import { cargarConfig } from '@/lib/configPublica';
 import { DIAS, SEMANA_ORDEN } from '@/lib/fechas';
 import { DEPARTAMENTOS, SUFIJO_TARIFA, TIPOS_TARIFA, mensajeError, monto } from '@/lib/util';
 import { useMarca } from '@/components/MarcaContexto';
@@ -469,7 +470,7 @@ function VisitaTecnica() {
   const [config, setConfig] = useState(null);
 
   useEffect(() => {
-    supabase.from('configuracion').select('*').eq('id', 1).maybeSingle().then(({ data }) => setConfig(data));
+    cargarConfig().then(({ data }) => setConfig(data));
   }, []);
 
   if (!config) return null;

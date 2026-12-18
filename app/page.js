@@ -8,6 +8,7 @@ import AvisoConfiguracion from '@/components/AvisoConfiguracion';
 import BotonInstalar from '@/components/BotonInstalar';
 import { useMarca } from '@/components/MarcaContexto';
 import { supabase } from '@/lib/supabase';
+import { cargarConfig } from '@/lib/configPublica';
 import { rutaSegunPerfil } from '@/lib/sesion';
 import { qrSvg } from '@/lib/qr';
 
@@ -30,7 +31,7 @@ export default function Inicio() {
       if (data.session) setDestino(await rutaSegunPerfil(data.session.user.id));
     });
     // Pedir un técnico por WhatsApp, sin bajar la app (si está activo)
-    supabase.from('configuracion').select('*').eq('id', 1).maybeSingle().then(({ data }) => {
+    cargarConfig().then(({ data }) => {
       const n = String(data?.whatsapp_numero || '').replace(/\D/g, '');
       if (data?.whatsapp_activo && n.length >= 8) setWhatsapp(n);
     });

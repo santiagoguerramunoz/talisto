@@ -1,6 +1,7 @@
 // Manda por push los avisos que generó quien hace el pedido (asignaciones, cierres, stock, cotizaciones).
 // La base decide quién recibe cada aviso; acá solo se entregan a sus celulares y computadoras.
-import { clienteUsuario } from '@/lib/servidor';
+// Desde el SQL 40 los datos de los celulares los lee solo el servidor (nunca llegan al navegador).
+import { clienteUsuario, hayServicio, supabaseAdmin } from '@/lib/servidor';
 import { clavesVapid, enviarPush } from '@/lib/webpush';
 
 export const dynamic = 'force-dynamic';
@@ -8,6 +9,7 @@ export const maxDuration = 20;
 
 const sinCache = { 'Cache-Control': 'no-store, max-age=0' };
 const responder = (datos, status = 200) => Response.json(datos, { status, headers: sinCache });
+const sinFuncion = (e) => !!e && (e.code === 'PGRST202' || e.code === '42883');
 
 export async function GET() {
   // la app pregunta si las notificaciones al celular están activas
@@ -20,7 +22,12 @@ export async function POST(request) {
   const { usuario, db } = await clienteUsuario(request);
   if (!usuario) return responder({ error: 'Tenés que iniciar sesión.' }, 401);
 
-  const { data, error } = await db.rpc('avisos_para_push');
+  const admin = hayServicio() ? supabaseAdmin() : null;
+  let res = admin ? await admin.rpc('avisos_para_push_de', { p_usuario: usuario.id }) : { error: { code: '42883' } };
+  // antes del SQL 40 (o sin la clave de servicio): como antes, con el usuario
+  const viejo = sinFuncion(res.error);
+  if (viejo) res = await db.rpc('avisos_para_push');
+  const { data, error } = res;
   if (error) return responder({ push: true, enviados: 0 });
   const envios = [];
   for (const aviso of data || []) {
@@ -37,6 +44,9 @@ export async function POST(request) {
       if (r.borrar) vencidos.add(envios[i + k].sub.endpoint);
     });
   }
-  await Promise.all([...vencidos].map((endpoint) => db.rpc('quitar_suscripcion_push', { p_endpoint: endpoint })));
+  if (vencidos.size) {
+    if (admin && !viejo) await admin.from('push_suscripciones').delete().in('endpoint', [...vencidos]);
+    else await Promise.all([...vencidos].map((endpoint) => db.rpc('quitar_suscripcion_push', { p_endpoint: endpoint })));
+  }
   return responder({ push: true, avisos: (data || []).length, enviados });
 }

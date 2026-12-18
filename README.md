@@ -281,6 +281,16 @@ Lo que antes se llamaba *mantenimiento preventivo* pasa a llamarse **Mantenimien
 
 > La rama `mantenimiento-programado` (con un `38_mantenimiento_programado.sql`) quedó reemplazada por este SQL 39: no correr ese archivo, porque pisa las funciones de equipos.
 
+### Arreglos de la auditoría de seguridad (SQL 40)
+
+Primero se publica el código y después se corre `supabase/40_seguridad.sql` (se puede correr más de una vez). Pruebas: `supabase/pruebas/40_seguridad_pruebas.sql` (no guarda nada).
+
+- **Envíos de WhatsApp y tarea de Match:** `/api/whatsapp/avisar` y `/api/match/cron` solo atienden a la base (con su llave de `cron_llaves`) o al cron de Vercel (con `CRON_SECRET`, cargada en Vercel). Cada mensaje de la cola queda reservado 5 minutos al tomarlo, así nunca sale dos veces.
+- **Perfiles profesionales y horarios:** sin cuenta no se leen. Con cuenta, cada uno ve el suyo y el de las empresas en las que trabaja. Los perfiles de Match se ven con las funciones públicas de siempre, sin teléfono.
+- **Configuración:** la tabla entera la ve solo el administrador. Las pantallas usan `config_publica()` (`lib/configPublica.js`): precios y textos públicos para todos, y las condiciones de Match para los profesionales.
+- **Avisos al celular:** los datos de los celulares los lee solo el servidor (`avisos_para_push_de`, con la clave de servicio). Cada uno borra solo sus suscripciones.
+- **pg_net:** se les quita a `anon` y `authenticated` el permiso de llamar a otras webs desde la base.
+
 ### 17. Seguridad
 
 - La base controla todo (no la pantalla): cada cuenta solo ve y cambia lo suyo o lo que su rol permite, nadie puede pasar datos de una cuenta a otra, sin sesión solo se ve lo público, y las funciones internas no se pueden llamar desde afuera.

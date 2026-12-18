@@ -10,6 +10,7 @@ import MarcoCliente, { useSesionCliente } from '@/components/MarcoCliente';
 import ComoFunciona from '@/components/ComoFuncionaMatch';
 import MiUbicacion from '@/components/MiUbicacion';
 import { supabase } from '@/lib/supabase';
+import { cargarConfig } from '@/lib/configPublica';
 import { mensajeError } from '@/lib/util';
 import { ESTADO_OPERACION, ESTADO_SOLICITUD, Estado, MENSAJE_FALTA_SQL, pesos, registrarEvento, sinMatch } from '@/lib/match';
 import { useMarca } from '@/components/MarcaContexto';
@@ -31,7 +32,7 @@ export default function InicioCliente() {
     (async () => {
       const [{ data: r }, { data: c }, { data: s, error: e }] = await Promise.all([
         supabase.from('categorias').select('id, nombre, sinonimos, orden').eq('activa', true).order('orden'),
-        supabase.from('configuracion').select('*').eq('id', 1).maybeSingle(),
+        cargarConfig(),
         supabase.rpc('mis_solicitudes'),
       ]);
       setRubros(r || []);

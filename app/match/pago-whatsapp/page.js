@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { cargarConfig } from '@/lib/configPublica';
 import Logo from '@/components/Logo';
 
 // A esta página vuelve Mercado Pago cuando el cliente paga desde el link de WhatsApp
@@ -11,7 +11,7 @@ function Contenido() {
   const ok = estado === 'ok';
   const [numero, setNumero] = useState('');
   useEffect(() => {
-    supabase.from('configuracion').select('whatsapp_numero').eq('id', 1).maybeSingle()
+    cargarConfig()
       .then(({ data }) => setNumero(String(data?.whatsapp_numero || '').replace(/\D/g, '')));
   }, []);
   return (

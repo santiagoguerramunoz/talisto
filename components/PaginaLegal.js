@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Logo from '@/components/Logo';
-import { supabase } from '@/lib/supabase';
+import { cargarConfig } from '@/lib/configPublica';
 import { useMarca } from '@/components/MarcaContexto';
 
 // Página de texto legal (términos, privacidad). El responsable y el correo de contacto se cargan en /admin.
@@ -11,11 +11,7 @@ export function useDatosLegales() {
   const marcaApp = useMarca();
   const [d, setD] = useState({ responsable: marcaApp.nombre, email: '' });
   useEffect(() => {
-    supabase
-      .from('configuracion')
-      .select('*')
-      .eq('id', 1)
-      .maybeSingle()
+    cargarConfig()
       .then(({ data }) => setD({ responsable: data?.legal_responsable || marcaApp.nombre, email: data?.contacto_email || '' }));
   }, []);
   return d;

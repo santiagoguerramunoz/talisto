@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import MarcoCliente, { useSesionCliente } from '@/components/MarcoCliente';
 import SelectorUbicacion from '@/components/SelectorUbicacion';
 import { supabase } from '@/lib/supabase';
+import { cargarConfig } from '@/lib/configPublica';
 import { DEPARTAMENTOS, mensajeError } from '@/lib/util';
 import { rubrosConTecnicos, FRANJAS, MENSAJE_FALTA_SQL, PREFERENCIAS, irAPagar, pesos, sinMatch, subirArchivos } from '@/lib/match';
 import { useMarca } from '@/components/MarcaContexto';
@@ -61,7 +62,7 @@ function NuevaSolicitud() {
     (async () => {
       const [r, { data: c }] = await Promise.all([
         rubrosConTecnicos(supabase), // solo los rubros que tienen técnicos disponibles
-        supabase.from('configuracion').select('*').eq('id', 1).maybeSingle(),
+        cargarConfig(),
       ]);
       setRubros(r || []);
       setPrecio(c?.precio_visita ?? null);

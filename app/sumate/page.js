@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Logo from '@/components/Logo';
 import Icon from '@/components/Icon';
-import { supabase } from '@/lib/supabase';
+import { cargarConfig } from '@/lib/configPublica';
 import { pesos } from '@/lib/match';
 import { useMarca } from '@/components/MarcaContexto';
 
@@ -20,7 +20,7 @@ export default function Sumate() {
   const marcaApp = useMarca();
   const [c, setC] = useState(null);
   useEffect(() => {
-    supabase.from('configuracion').select('*').eq('id', 1).maybeSingle().then(({ data }) => setC(data || {}));
+    cargarConfig().then(({ data }) => setC(data || {}));
   }, []);
   const neto = c?.visita_neto_profesional;
   const netoUrg = c?.urgencia_activa ? c?.urgencia_neto_profesional : null;
