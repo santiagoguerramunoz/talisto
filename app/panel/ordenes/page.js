@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import FormTrabajoB2B from '@/components/FormTrabajoB2B';
-import ArchivoListo from '@/components/ArchivoListo';
+import EnviarPlanilla from '@/components/EnviarPlanilla';
 import CierrePlanilla from '@/components/CierrePlanilla';
 import LeerOrdenTrabajo from '@/components/LeerOrdenTrabajo';
 import { Reloj } from '@/components/ControlTiempo';
@@ -16,6 +16,7 @@ import { useAlVolver } from '@/lib/useAlVolver';
 import { useAjustes } from '@/lib/ajustes';
 import { fechaCorta, fechaISO, sumarMeses } from '@/lib/fechas';
 import { equivalenteOrden, importeOrden, nombreArchivoLiquidacion, planillaLiquidacion, textoHorario, totalesOrdenes } from '@/lib/liquidacion';
+import { crearPdfLiquidacion } from '@/lib/liquidacionPdf';
 import { esMesCompleto, estadoPlanilla, leerCierres, nombrePlanilla, planillaDeFecha, rangoPlanilla, textoRango, textoRangoLargo } from '@/lib/periodos';
 import { pesos } from '@/lib/precios';
 import { horasMinutos, minutosTrabajo, sesionAbierta, textoMinutos } from '@/lib/tiempos';
@@ -189,16 +190,22 @@ function Trabajos() {
     cargar();
   }
 
+  const datosPlanilla = () => ({
+    empresa,
+    ordenes: finalizados,
+    anio: periodo.anio,
+    mes: periodo.mes,
+    rango: esMesCompleto(rango) ? null : textoRangoLargo(rango),
+    profesional: profesional.nombre_publico,
+  });
+
   function armarPlanilla() {
-    const bytes = planillaLiquidacion({
-      empresa,
-      ordenes: finalizados,
-      anio: periodo.anio,
-      mes: periodo.mes,
-      rango: esMesCompleto(rango) ? null : textoRangoLargo(rango),
-      profesional: profesional.nombre_publico,
-    });
-    return new File([bytes], nombreArchivoLiquidacion(empresa, periodo.anio, periodo.mes), { type: TIPO_XLSX });
+    return new File([planillaLiquidacion(datosPlanilla())], nombreArchivoLiquidacion(empresa, periodo.anio, periodo.mes), { type: TIPO_XLSX });
+  }
+
+  async function armarPdf() {
+    const bytes = await crearPdfLiquidacion(datosPlanilla());
+    return new File([bytes], nombreArchivoLiquidacion(empresa, periodo.anio, periodo.mes, 'pdf'), { type: 'application/pdf' });
   }
 
   // Free: cada planilla cuenta para el límite del mes (lo controla la base)
@@ -239,8 +246,8 @@ function Trabajos() {
   }
 
   const descargar = () => preparar(() => bajar(armarPlanilla()));
-  // Se manda desde una ventana aparte: el celular exige un toque directo para abrir WhatsApp o el mail,
-  // y si no puede abrir el menú, ahí mismo se descarga o se abre.
+  // Se manda desde una ventana aparte: el celular exige un toque directo para abrir WhatsApp o el mail.
+  // Va en PDF porque Chrome no deja compartir archivos Excel desde una web.
   const compartir = () => preparar(() => setEnvio(true));
 
   if (empresas === null) return <p className="p-4 text-tinta-400">Cargando…</p>;
@@ -440,10 +447,10 @@ function Trabajos() {
         inicial={modal?.inicial}
         margenDefecto={ajustes.margen_materiales}
       />
-      <ArchivoListo
+      <EnviarPlanilla
         abierto={envio}
-        titulo="Enviar planilla"
-        armar={async () => armarPlanilla()}
+        armarPdf={armarPdf}
+        armarExcel={armarPlanilla}
         onCerrar={() => setEnvio(false)}
       />
       <CierrePlanilla
