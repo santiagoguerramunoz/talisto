@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import FormTrabajoB2B from '@/components/FormTrabajoB2B';
+import ArchivoListo from '@/components/ArchivoListo';
 import CierrePlanilla from '@/components/CierrePlanilla';
 import LeerOrdenTrabajo from '@/components/LeerOrdenTrabajo';
 import { Reloj } from '@/components/ControlTiempo';
@@ -78,7 +79,9 @@ function Trabajos() {
   const { ajustes } = useAjustes(profesional.id);
   const [empresas, setEmpresas] = useState(null);
   const [errorPlan, setErrorPlan] = useState(null);
-  const [pendiente, setPendiente] = useState(null); // planilla ya contada, lista para compartir
+  const [envio, setEnvio] = useState(false); // ventana con la planilla lista para mandar
+  const [preparando, setPreparando] = useState(false);
+  const [errorEnvio, setErrorEnvio] = useState('');
   const [empresaId, setEmpresaId] = useState(params.get('empresa') || '');
   const [periodoElegido, setPeriodoElegido] = useState(null); // null: la planilla abierta hoy
   const [ordenes, setOrdenes] = useState([]);
@@ -210,9 +213,18 @@ function Trabajos() {
     return true;
   }
 
-  async function descargar() {
-    if (!(await contar())) return;
-    bajar(armarPlanilla());
+  // Cuenta la planilla (una sola vez aunque se toque dos veces) y después hace lo pedido
+  async function preparar(accion) {
+    if (preparando) return;
+    setPreparando(true);
+    setErrorEnvio('');
+    try {
+      if (await contar()) accion();
+    } catch (e) {
+      setErrorEnvio(`No se pudo armar la planilla: ${mensajeError(e)}`);
+    } finally {
+      setPreparando(false);
+    }
   }
 
   function bajar(archivo) {
@@ -226,26 +238,10 @@ function Trabajos() {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
-  const puedeCompartir = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';
-  async function compartir() {
-    if (!(await contar())) return;
-    enviar(armarPlanilla());
-  }
-
-  async function enviar(archivo) {
-    setPendiente(null);
-    try {
-      if (navigator.canShare({ files: [archivo] })) {
-        await navigator.share({ files: [archivo], title: archivo.name });
-        return;
-      }
-    } catch (e) {
-      // Safari pide un toque directo para compartir: queda lista para el segundo toque
-      if (e?.name === 'NotAllowedError') setPendiente(archivo);
-      return; // o el usuario cerró el menú
-    }
-    bajar(archivo);
-  }
+  const descargar = () => preparar(() => bajar(armarPlanilla()));
+  // Se manda desde una ventana aparte: el celular exige un toque directo para abrir WhatsApp o el mail,
+  // y si no puede abrir el menú, ahí mismo se descarga o se abre.
+  const compartir = () => preparar(() => setEnvio(true));
 
   if (empresas === null) return <p className="p-4 text-tinta-400">Cargando…</p>;
 
@@ -374,20 +370,19 @@ function Trabajos() {
               {totales.sinPrecio > 0 && <p className="mt-2 text-xs text-amber-300">{totales.sinPrecio} sin precio por puesta: definilo abajo.</p>}
 
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                <button className="btn btn-menta" onClick={descargar} disabled={!finalizados.length}>
+                <button className="btn btn-menta" onClick={descargar} disabled={!finalizados.length || preparando}>
                   <Icon name="descargar" /> Descargar planilla (.xlsx)
                 </button>
-                {puedeCompartir && (
-                  <button className="btn btn-sec" onClick={compartir} disabled={!finalizados.length}>
-                    <Icon name="whatsapp" /> Enviar planilla
-                  </button>
-                )}
-              </div>
-              {pendiente && (
-                <button className="btn btn-menta mt-2 w-full" onClick={() => enviar(pendiente)}>
-                  <Icon name="compartir" /> Compartir planilla lista
+                <button className="btn btn-sec" onClick={compartir} disabled={!finalizados.length || preparando}>
+                  <Icon name="whatsapp" /> {preparando ? 'Preparando…' : 'Enviar planilla'}
                 </button>
+              </div>
+              {!finalizados.length && (
+                <p className="mt-2 text-xs text-amber-300">
+                  Esta planilla no tiene trabajos finalizados, por eso no se puede enviar. Para mandar la anterior, tocá la flecha ‹ de arriba.
+                </p>
               )}
+              {errorEnvio && <p className="mt-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{errorEnvio}</p>}
               <AvisoPlan error={errorPlan} className="mt-3" />
               <p className="mt-2 text-xs text-tinta-500">Abre en Excel, Google Sheets y LibreOffice. Lleva solo precios finales: sin costos ni proveedores.</p>
               {!esPro(plan?.plan) && plan?.limite_exportaciones != null && (
@@ -444,6 +439,12 @@ function Trabajos() {
         orden={modal?.orden}
         inicial={modal?.inicial}
         margenDefecto={ajustes.margen_materiales}
+      />
+      <ArchivoListo
+        abierto={envio}
+        titulo="Enviar planilla"
+        armar={async () => armarPlanilla()}
+        onCerrar={() => setEnvio(false)}
       />
       <CierrePlanilla
         abierto={editarCierre}
