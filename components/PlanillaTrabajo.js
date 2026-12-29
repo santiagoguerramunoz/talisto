@@ -639,7 +639,7 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
                       <div>
                         <MiniFotos fotos={fotos.filter((f) => f.registro === actual.id && !f.item)} urls={urls} onVer={setVisor} />
                         {editar && (
-                          <BotonFoto className="btn btn-sec mt-2 w-full py-2 text-sm font-bold" onArchivos={(l) => subir(l, null, actual.id)} disabled={subiendo > 0 || fotos.length >= 40}>
+                          <BotonFoto className="btn btn-sec mt-2 w-full py-2 text-sm font-bold" onArchivos={(l) => subir(l, null, actual.id)} maximo={40 - fotos.length} disabled={subiendo > 0 || fotos.length >= 40}>
                             <Icon name="camara" className="h-4 w-4" /> Fotos de {actual.codigo}
                           </BotonFoto>
                         )}
@@ -717,8 +717,8 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
                   </div>
                   <MiniFotos fotos={fotosGenerales} urls={urls} onVer={setVisor} />
                   {editar ? (
-                    <BotonFoto className="btn btn-sec mt-2 w-full py-2.5 text-sm font-bold" onArchivos={(l) => subir(l)} disabled={subiendo > 0 || fotos.length >= 40}>
-                      <Icon name="camara" className="h-4 w-4" /> {fotos.length >= 40 ? 'Llegaste a 40 fotos' : 'Sacar o subir fotos'}
+                    <BotonFoto className="btn btn-sec mt-2 w-full py-2.5 text-sm font-bold" onArchivos={(l) => subir(l)} maximo={40 - fotos.length} disabled={subiendo > 0 || fotos.length >= 40}>
+                      <Icon name="camara" className="h-4 w-4" /> {fotos.length >= 40 ? 'Llegaste a 40 fotos' : 'Sacar fotos'}
                     </BotonFoto>
                   ) : (
                     fotosGenerales.length === 0 && <p className="rounded-xl bg-navy-850 p-3 text-sm text-tinta-400">Sin fotos generales.</p>

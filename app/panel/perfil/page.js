@@ -25,6 +25,32 @@ export default function Perfil() {
   // El perfil es siempre el personal, aunque se esté trabajando en una empresa
   const profesional = panel.yo || panel.profesional;
   const plan = panel.planPersonal || panel.plan;
+  const cuentaEmpresa = panel.espacios?.cuentaEmpresa;
+
+  // Cuenta creada por la empresa: solo lo que usa para trabajar
+  if (cuentaEmpresa) {
+    return (
+      <>
+        <header className="sticky top-0 z-30 border-b border-navy-800 bg-navy-950/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
+          <h1 className="truncate text-2xl font-extrabold">{profesional.nombre_publico || 'Mi perfil'}</h1>
+          <p className="mt-0.5 text-xs text-tinta-400">{cuentaEmpresa.empresa} · {(empresa?.roles || []).join(' · ')}</p>
+        </header>
+        <div className="space-y-8 px-4 pt-4">
+          {(panel.permisos || []).includes('equipo') && (
+            <Link href="/panel/empresa" className="tarjeta flex items-center gap-3 p-4 hover:bg-navy-850">
+              <Icon name="clientes" className="h-5 w-5 shrink-0 text-marca-naranja" />
+              <b className="min-w-0 flex-1">Equipo de {cuentaEmpresa.empresa}</b>
+              <Icon name="der" className="h-4 w-4 shrink-0 text-tinta-500" />
+            </Link>
+          )}
+          <ElegirVista />
+          <BotonInstalar variante="tarjeta" />
+          <Cuenta email={`Usuario: ${cuentaEmpresa.usuario}`} />
+          <p className="text-xs text-tinta-500">Si olvidás la contraseña, te la cambia quien maneja el equipo en {cuentaEmpresa.empresa}.</p>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

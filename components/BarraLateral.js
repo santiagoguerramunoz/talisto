@@ -78,7 +78,7 @@ export default function BarraLateral({ nav, activo, pathname }) {
         >
           <Icon name="celular" className="h-5 w-5" /> Pasar a vista celular
         </button>
-        <p className="truncate px-3 text-[11px] text-tinta-500">{panel.user?.email}</p>
+        <p className="truncate px-3 text-[11px] text-tinta-500">{panel.espacios?.cuentaEmpresa?.usuario || panel.user?.email}</p>
       </div>
     </aside>
   );

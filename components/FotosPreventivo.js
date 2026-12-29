@@ -1,28 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import CamaraFoto from './CamaraFoto';
 import Icon from './Icon';
 
-/** Botón que abre la cámara o la galería (se pueden elegir varias fotos) */
-export function BotonFoto({ onArchivos, disabled, className = '', children }) {
-  const input = useRef(null);
+/** Abre la cámara de la app. Las fotos de los tickets se sacan en el momento: no se pueden elegir de la galería */
+export function BotonFoto({ onArchivos, disabled, maximo = 40, className = '', children }) {
+  const [abierta, setAbierta] = useState(false);
+  const cerrar = useCallback(() => setAbierta(false), []);
   return (
     <>
-      <button type="button" className={className} disabled={disabled} onClick={() => input.current?.click()}>
+      <button type="button" className={className} disabled={disabled} onClick={() => setAbierta(true)}>
         {children}
       </button>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          const lista = Array.from(e.target.files || []);
-          e.target.value = '';
-          if (lista.length) onArchivos(lista);
-        }}
-      />
+      {abierta && <CamaraFoto maximo={maximo} onFoto={(f) => onArchivos([f])} onCerrar={cerrar} />}
     </>
   );
 }

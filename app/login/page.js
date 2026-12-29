@@ -9,6 +9,7 @@ import AvisoConfiguracion from '@/components/AvisoConfiguracion';
 import { supabase } from '@/lib/supabase';
 import { rutaSegunPerfil } from '@/lib/sesion';
 import { mensajeError } from '@/lib/util';
+import { emailParaEntrar, esEmailInterno } from '@/lib/cuentasEquipo';
 
 export default function Login() {
   const router = useRouter();
@@ -40,9 +41,9 @@ export default function Login() {
     setError('');
     setAviso('');
     setCargando(true);
-    const { data, error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { data, error: err } = await supabase.auth.signInWithPassword({ email: emailParaEntrar(email), password });
     if (err) {
-      setError(mensajeError(err));
+      setError(err.message?.includes('Invalid login credentials') ? 'Email, usuario o contraseña incorrectos.' : mensajeError(err));
       setCargando(false);
       return;
     }
@@ -53,6 +54,10 @@ export default function Login() {
     setError('');
     if (!email.trim()) {
       setError('Escribí tu email y tocá de nuevo "Olvidé mi contraseña".');
+      return;
+    }
+    if (!email.includes('@') || esEmailInterno(email.trim().toLowerCase())) {
+      setError('Entrás con un usuario de tu empresa: pedile una contraseña nueva a quien te creó la cuenta.');
       return;
     }
     const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
@@ -71,8 +76,8 @@ export default function Login() {
 
       <form onSubmit={entrar} className="mt-6 space-y-4">
         <div>
-          <label className="etiqueta" htmlFor="email">Email</label>
-          <input id="email" type="email" className="campo" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+          <label className="etiqueta" htmlFor="email">Email o usuario</label>
+          <input id="email" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="campo" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
         </div>
         <div>
           <label className="etiqueta" htmlFor="password">Contraseña</label>

@@ -10,6 +10,7 @@ import { useContextoEquipo } from '@/lib/equipo';
 import { supabase } from '@/lib/supabase';
 import { esPro } from '@/lib/planes';
 import { PERMISOS, PLANTILLAS_ROL, TEXTO_PERMISO, linkInvitacion, textoInvitacion } from '@/lib/empresa';
+import { CLAVE_MINIMA, USUARIO_VALIDO, claveAlAzar, sugerirUsuario } from '@/lib/cuentasEquipo';
 import { qrSvg } from '@/lib/qr';
 import { mensajeError } from '@/lib/util';
 import { useMarca } from '@/components/MarcaContexto';
@@ -136,7 +137,129 @@ function Invitar({ empresaId, roles, onCerrar, onCreada }) {
   );
 }
 
-function EditarMiembro({ miembro, roles, onCerrar, onCambio }) {
+async function pedirCuenta(method, cuerpo) {
+  const { data } = await supabase.auth.getSession();
+  try {
+    const r = await fetch('/api/equipo/cuentas', {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
+      body: JSON.stringify(cuerpo),
+    });
+    const d = await r.json().catch(() => ({}));
+    return r.ok ? d : { error: d.error || 'No se pudo completar. Probá de nuevo.' };
+  } catch {
+    return { error: 'No hay conexión con el servidor. Revisá tu internet.' };
+  }
+}
+
+function CampoClave({ id, valor, onCambiar }) {
+  return (
+    <div>
+      <label className="etiqueta" htmlFor={id}>Contraseña</label>
+      <div className="flex gap-2">
+        <input id={id} className="campo min-w-0 flex-1 font-mono" value={valor} onChange={(e) => onCambiar(e.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={72} />
+        <button type="button" className="btn btn-sec shrink-0 px-3" onClick={() => onCambiar(claveAlAzar())}>Otra</button>
+      </div>
+      <p className="mt-1 text-xs text-tinta-500">Mínimo {CLAVE_MINIMA} caracteres. Anotala o mandásela: después no se puede volver a ver, solo cambiar.</p>
+    </div>
+  );
+}
+
+// La cuenta la crea la empresa: el empleado entra con usuario y contraseña, sin email
+function CrearCuenta({ empresaId, empresa, roles, onCerrar, onCreada }) {
+  const [nombre, setNombre] = useState('');
+  const [usuario, setUsuario] = useState('');
+  const [tocado, setTocado] = useState(false); // ya eligió el usuario a mano
+  const [clave, setClave] = useState(() => claveAlAzar());
+  const [elegidos, setElegidos] = useState(() => roles.filter((r) => r.nombre === 'Producción').map((r) => r.id));
+  const [estado, setEstado] = useState({});
+  const [guardando, setGuardando] = useState(false);
+  const alias = tocado ? usuario : sugerirUsuario(nombre, empresa);
+
+  async function crear() {
+    setEstado({});
+    if (!nombre.trim()) return setEstado({ error: 'Escribí el nombre del empleado.' });
+    if (!USUARIO_VALIDO.test(alias)) return setEstado({ error: 'El usuario lleva de 4 a 30 letras o números, sin espacios ni tildes (se puede usar punto y guión).' });
+    if (clave.length < CLAVE_MINIMA) return setEstado({ error: `La contraseña tiene que tener al menos ${CLAVE_MINIMA} caracteres.` });
+    if (!elegidos.length) return setEstado({ error: 'Elegí al menos un rol.' });
+    setGuardando(true);
+    const r = await pedirCuenta('POST', { empresa_id: empresaId, nombre: nombre.trim(), usuario: alias, clave, roles: elegidos });
+    setGuardando(false);
+    if (r.error) return setEstado({ error: r.error });
+    onCreada({ nombre: nombre.trim(), usuario: alias, clave });
+  }
+  return (
+    <Modal abierto onCerrar={onCerrar} titulo="Crear cuenta de empleado">
+      <div className="space-y-4">
+        <div>
+          <label className="etiqueta" htmlFor="cta-nombre">Nombre y apellido</label>
+          <input id="cta-nombre" className="campo" value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. Juan Pérez" autoComplete="off" />
+        </div>
+        <div>
+          <label className="etiqueta" htmlFor="cta-usuario">Usuario</label>
+          <input
+            id="cta-usuario"
+            className="campo"
+            value={alias}
+            maxLength={30}
+            onChange={(e) => {
+              setTocado(true);
+              setUsuario(e.target.value.trim().toLowerCase());
+            }}
+            placeholder="juan.perez"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+          <p className="mt-1 text-xs text-tinta-500">Con esto entra a la app, en lugar de un email.</p>
+        </div>
+        <CampoClave id="cta-clave" valor={clave} onCambiar={setClave} />
+        <div>
+          <p className="etiqueta">Roles</p>
+          <ElegirRoles roles={roles} elegidos={elegidos} onCambiar={setElegidos} />
+        </div>
+        <Aviso estado={estado} />
+        <button type="button" className="btn btn-menta w-full" onClick={crear} disabled={guardando}>{guardando ? 'Creando…' : 'Crear cuenta'}</button>
+      </div>
+    </Modal>
+  );
+}
+
+// Los datos para entrar, una sola vez
+function DatosCuenta({ cuenta, empresa, onCerrar }) {
+  const marcaApp = useMarca();
+  const [copiado, setCopiado] = useState(false);
+  const texto = `Hola ${cuenta.nombre}, esta es tu cuenta de ${empresa} en ${marcaApp.nombre}.\nEntrá en ${window.location.origin}/login\nUsuario: ${cuenta.usuario}\nContraseña: ${cuenta.clave}`;
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      window.prompt('Copiá los datos:', texto);
+    }
+  }
+  return (
+    <Modal abierto onCerrar={onCerrar} titulo={cuenta.cambio ? 'Contraseña cambiada' : 'Cuenta creada'}>
+      <div className="space-y-4">
+        <dl className="space-y-3 rounded-2xl bg-navy-850 p-4">
+          <div><dt className="text-xs text-tinta-400">Usuario</dt><dd className="break-all font-mono text-lg font-bold">{cuenta.usuario}</dd></div>
+          <div><dt className="text-xs text-tinta-400">Contraseña</dt><dd className="break-all font-mono text-lg font-bold">{cuenta.clave}</dd></div>
+        </dl>
+        <p className="text-xs text-amber-200">Guardala o mandásela ahora: al cerrar esta ventana no se vuelve a mostrar.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <a className="btn btn-menta" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" /> WhatsApp</a>
+          <button type="button" className="btn btn-sec" onClick={copiar}>{copiado ? 'Copiado ✓' : 'Copiar'}</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function EditarMiembro({ miembro, usuario, roles, onCerrar, onCambio, onClave }) {
+  const [clave, setClave] = useState(null); // null: no la está cambiando
+
   const [elegidos, setElegidos] = useState(miembro.roles || []);
   const [estado, setEstado] = useState({});
   const [guardando, setGuardando] = useState(false);
@@ -155,6 +278,15 @@ function EditarMiembro({ miembro, roles, onCerrar, onCambio }) {
     if (err) return setEstado({ error: mensajeError(err) });
     onCambio('Roles guardados.');
   }
+  async function cambiarClave() {
+    setEstado({});
+    if (clave.length < CLAVE_MINIMA) return setEstado({ error: `La contraseña tiene que tener al menos ${CLAVE_MINIMA} caracteres.` });
+    setGuardando(true);
+    const r = await pedirCuenta('PATCH', { miembro_id: miembro.id, clave });
+    setGuardando(false);
+    if (r.error) return setEstado({ error: r.error });
+    onClave({ nombre: miembro.nombre, usuario, clave, cambio: true });
+  }
   async function bloquear() {
     const nuevo = miembro.estado === 'activo' ? 'bloqueado' : 'activo';
     const { error } = await supabase.from('miembros').update({ estado: nuevo }).eq('id', miembro.id);
@@ -162,7 +294,7 @@ function EditarMiembro({ miembro, roles, onCerrar, onCambio }) {
     onCambio(nuevo === 'bloqueado' ? 'Cuenta bloqueada: ya no entra a la empresa.' : 'Cuenta desbloqueada.');
   }
   async function quitar() {
-    if (!window.confirm(`¿Quitar a ${miembro.nombre} de la empresa? Su cuenta personal sigue funcionando.`)) return;
+    if (!window.confirm(usuario ? `¿Quitar a ${miembro.nombre} de la empresa? No va a poder entrar más y el usuario ${usuario} no se puede volver a usar. Si es por un tiempo, mejor bloqueala.` : `¿Quitar a ${miembro.nombre} de la empresa? Su cuenta personal sigue funcionando.`)) return;
     const { error } = await supabase.from('miembros').delete().eq('id', miembro.id);
     if (error) return setEstado({ error: mensajeError(error) });
     onCambio('La cuenta salió de la empresa.');
@@ -170,13 +302,24 @@ function EditarMiembro({ miembro, roles, onCerrar, onCambio }) {
   return (
     <Modal abierto onCerrar={onCerrar} titulo={miembro.nombre}>
       <div className="space-y-4 p-5">
-        <p className="text-sm text-tinta-400">{miembro.email} · en el equipo desde el {fecha(miembro.creado_en)}</p>
+        <p className="text-sm text-tinta-400">{usuario ? `Usuario: ${usuario}` : miembro.email} · en el equipo desde el {fecha(miembro.creado_en)}</p>
         <div>
           <p className="etiqueta">Roles</p>
           <ElegirRoles roles={roles} elegidos={elegidos} onCambiar={setElegidos} />
         </div>
         <Aviso estado={estado} />
         <button type="button" className="btn btn-menta w-full" onClick={guardarRoles} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar roles'}</button>
+        {usuario && (clave === null ? (
+          <button type="button" className="btn btn-sec w-full" onClick={() => setClave(claveAlAzar())}>Cambiar contraseña</button>
+        ) : (
+          <div className="space-y-3 rounded-2xl bg-navy-850 p-3">
+            <CampoClave id="mi-clave" valor={clave} onCambiar={setClave} />
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn btn-sec" onClick={() => setClave(null)}>Cancelar</button>
+              <button type="button" className="btn btn-menta" onClick={cambiarClave} disabled={guardando}>Cambiar</button>
+            </div>
+          </div>
+        ))}
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="btn btn-sec" onClick={bloquear}>
             <Icon name="candado" className="h-[18px] w-[18px]" /> {miembro.estado === 'activo' ? 'Bloquear' : 'Desbloquear'}
@@ -333,18 +476,21 @@ export default function Empresa() {
   const [roles, setRoles] = useState([]);
   const [equipo, setEquipo] = useState([]);
   const [invitaciones, setInvitaciones] = useState([]);
+  const [usuarios, setUsuarios] = useState({}); // cuentas creadas por la empresa: { usuario_id: usuario }
   const [modal, setModal] = useState(null);
   const [estado, setEstado] = useState({});
   const [nombre, setNombre] = useState('');
 
   const cargar = useCallback(async () => {
     if (!empresaId) return;
-    const [i, r, e, inv] = await Promise.all([
+    const [i, r, e, inv, us] = await Promise.all([
       supabase.rpc('info_empresa', { p_empresa: empresaId }),
       supabase.from('roles_empresa').select('*').eq('empresa_id', empresaId).order('orden').order('nombre'),
       supabase.rpc('equipo_empresa', { p_empresa: empresaId }),
       supabase.from('invitaciones').select('*').eq('empresa_id', empresaId).eq('estado', 'pendiente').order('creado_en', { ascending: false }),
+      supabase.rpc('usuarios_equipo', { p_empresa: empresaId }),
     ]);
+    setUsuarios(us.data || {});
     if (i.error) return setEstado({ error: mensajeError(i.error) });
     setInfo(i.data);
     setNombre(i.data?.nombre || '');
@@ -436,13 +582,20 @@ export default function Empresa() {
             <section>
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="titulo-seccion">Equipo</h2>
-                <button type="button" className="btn btn-menta py-2" onClick={() => setModal({ tipo: 'invitar' })} disabled={lleno}>
-                  <Icon name="mas" /> Invitar
-                </button>
+                <div className="flex gap-2">
+                  <button type="button" className={`btn py-2 ${info.plan === 'business' ? 'btn-sec' : 'btn-menta'}`} onClick={() => setModal({ tipo: 'invitar' })} disabled={lleno}>
+                    Invitar
+                  </button>
+                  {info.plan === 'business' && (
+                    <button type="button" className="btn btn-menta py-2" onClick={() => setModal({ tipo: 'crear' })} disabled={lleno}>
+                      <Icon name="mas" /> Crear cuenta
+                    </button>
+                  )}
+                </div>
               </div>
               {lleno && <p className="mb-2 rounded-xl bg-navy-850 p-3 text-xs text-tinta-300">Llegaste al máximo de {info.cupo} colaboradores de tu plan. {info.plan === 'pro' ? 'Con Business tenés más lugar, o ' : 'Para sumar más, '}pedíselo a {marcaApp.nombre}.</p>}
               {equipo.length === 0 ? (
-                <p className="tarjeta p-4 text-sm text-tinta-400">Todavía no sumaste a nadie. Tocá <b>Invitar</b> y mandá la invitación por WhatsApp, email o QR.</p>
+                <p className="tarjeta p-4 text-sm text-tinta-400">Todavía no sumaste a nadie. {info.plan === 'business' && <>Con <b>Crear cuenta</b> le das un usuario y una contraseña. </>}Con <b>Invitar</b> entra con su propia cuenta, por WhatsApp, email o QR.</p>
               ) : (
                 <ul className="tarjeta divide-y divide-navy-800 overflow-hidden">
                   {equipo.map((m) => (
@@ -455,7 +608,7 @@ export default function Empresa() {
                             {m.estado !== 'activo' && <span className="ml-2 rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-300">Bloqueada</span>}
                             {m.estado === 'activo' && m.en_cupo === false && <span className="ml-2 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">Fuera del cupo</span>}
                           </span>
-                          <span className="block truncate text-xs text-tinta-400">{(m.roles || []).map(nombreRol).filter(Boolean).join(' · ') || 'Sin roles'}</span>
+                          <span className="block truncate text-xs text-tinta-400">{(m.roles || []).map(nombreRol).filter(Boolean).join(' · ') || 'Sin roles'}{usuarios[m.usuario_id] ? ` · ${usuarios[m.usuario_id]}` : ''}</span>
                         </span>
                         <Icon name="der" className="h-4 w-4 shrink-0 text-tinta-500" />
                       </button>
@@ -542,8 +695,21 @@ export default function Empresa() {
           }}
         />
       )}
+      {modal?.tipo === 'crear' && (
+        <CrearCuenta
+          empresaId={empresaId}
+          empresa={info?.nombre || ''}
+          roles={roles}
+          onCerrar={() => setModal(null)}
+          onCreada={(cuenta) => {
+            setModal({ tipo: 'datos', cuenta });
+            cargar();
+          }}
+        />
+      )}
+      {modal?.tipo === 'datos' && <DatosCuenta cuenta={modal.cuenta} empresa={info?.nombre || 'la empresa'} onCerrar={() => setModal(null)} />}
       {modal?.tipo === 'compartir' && <Compartir invitacion={modal.invitacion} empresa={info?.nombre || 'la empresa'} onCerrar={() => setModal(null)} />}
-      {modal?.tipo === 'miembro' && <EditarMiembro miembro={modal.miembro} roles={roles} onCerrar={() => setModal(null)} onCambio={listo} />}
+      {modal?.tipo === 'miembro' && <EditarMiembro miembro={modal.miembro} usuario={usuarios[modal.miembro.usuario_id]} roles={roles} onCerrar={() => setModal(null)} onCambio={listo} onClave={(cuenta) => setModal({ tipo: 'datos', cuenta })} />}
       {modal?.tipo === 'rol' && (
         <EditarRol rol={modal.rol} empresaId={empresaId} soloBusiness={info?.plan === 'pro' ? info.solo_business || [] : []} onCerrar={() => setModal(null)} onCambio={listo} />
       )}

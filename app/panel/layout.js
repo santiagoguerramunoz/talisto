@@ -8,7 +8,7 @@ import { PanelContext } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
 import { registrarEvento } from '@/lib/match';
 import { cargarPlan } from '@/lib/planes';
-import { SECCIONES, cargarEspacios, espacioGuardado, guardarEspacio, invitacionPendiente, tiene, usable } from '@/lib/empresa';
+import { SECCIONES, cargarEspacios, espacioGuardado, guardarEspacio, invitacionPendiente, motivoSinAcceso, tiene, usable } from '@/lib/empresa';
 import BarraLateral from '@/components/BarraLateral';
 import { useVistaPc, vistaPcHabilitada } from '@/lib/vista';
 
@@ -76,7 +76,9 @@ export default function PanelLayout({ children }) {
     let empresa = null;
     let cuenta = profesional;
     let planActivo = plan;
-    const guardado = espacioGuardado();
+    // Cuenta creada por una empresa: siempre trabaja en esa empresa
+    const deEmpresa = espacios.cuentaEmpresa;
+    const guardado = deEmpresa ? deEmpresa.empresa_id : espacioGuardado();
     const elegida = espacios.empresas.find((e) => e.id === guardado);
     if (elegida && usable(elegida)) {
       const { data: dueno } = await supabase.from('profesionales').select('*').eq('id', elegida.dueno_id).maybeSingle();
@@ -87,6 +89,7 @@ export default function PanelLayout({ children }) {
       }
     }
     if (guardado && !empresa) guardarEspacio('');
+    const sinAcceso = deEmpresa && !empresa ? { empresa: deEmpresa.empresa, motivo: motivoSinAcceso(elegida) } : null;
 
     setEstado({
       cargando: false,
@@ -99,6 +102,7 @@ export default function PanelLayout({ children }) {
       empresa,                  // null = Personal
       permisos: empresa ? empresa.permisos : null,
       espacios,
+      sinAcceso,
     });
   }, [router]);
 
@@ -153,7 +157,21 @@ export default function PanelLayout({ children }) {
     );
   }
 
-  const invitacion = estado.espacios?.invitaciones?.[0]?.codigo || invitacionPendiente();
+  if (estado.sinAcceso) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
+        <Icon name="candado" className="h-10 w-10 text-tinta-400" />
+        <h1 className="text-xl font-extrabold">No podés entrar a {estado.sinAcceso.empresa}</h1>
+        <p className="text-sm text-tinta-300">{estado.sinAcceso.motivo} Consultalo con quien te creó la cuenta.</p>
+        <div className="flex gap-2">
+          <button type="button" className="btn btn-menta" onClick={cargar}>Reintentar</button>
+          <button type="button" className="btn btn-sec" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
+        </div>
+      </main>
+    );
+  }
+
+  const invitacion = estado.espacios?.cuentaEmpresa ? '' : estado.espacios?.invitaciones?.[0]?.codigo || invitacionPendiente();
   const mostrarInvitacion = invitacion && (pathname === '/panel' || pathname === '/panel/perfil');
   const activo = seccion === '/panel/equipo' ? '/panel' : seccion;
   const angosta = ANGOSTAS.some((r) => pathname.startsWith(r));

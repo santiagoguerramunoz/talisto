@@ -391,6 +391,9 @@ lib/                            → conexión a Supabase, fechas, lógica de age
 - La app se instala desde el botón **Descargar app** (Perfil o portada) y se actualiza sola: al volver a abrirla, si hay una versión nueva publicada, se recarga.
 - Los mapas usan OpenStreetMap (gratis). Para producción con mucho uso conviene pasar a un proveedor de mapas con plan gratuito (MapTiler o Stadia): es cambiar una línea en `components/Mapa.js`.
 
+- **Cuentas de empleados** (SQL 42, Business): Perfil → Mi equipo → *Crear cuenta*. El empleado entra con usuario y contraseña, sin email, y trabaja solo en esa empresa. La contraseña se cambia desde su ficha. Necesita `SUPABASE_SERVICE_ROLE_KEY` en Vercel. Por dentro Supabase guarda un email que no existe (`usuario@equipo.taok.uy`): no crear casillas en ese subdominio.
+- **Fotos de los tickets**: se sacan con la cámara dentro de la app (`components/CamaraFoto.js`); no se pueden elegir de la galería.
+
 ## Próximas fases
 
 - **Fase 2 — Reservas**: página pública de cada profesional, el cliente elige un horario libre, carga su dirección y reserva la visita técnica.
