@@ -2,6 +2,7 @@
 // No pide cuenta: el link es la llave (se puede renovar o apagar desde la ficha del cliente).
 import { hayServicio, supabaseAdmin } from '@/lib/servidor';
 import { esToken } from '@/lib/portal';
+import { completarPortal } from '@/lib/portalServidor';
 import PortalVista from './PortalVista';
 
 export const dynamic = 'force-dynamic';
@@ -27,8 +28,9 @@ export default async function PortalCliente({ params }) {
   const { token } = await params;
   if (!esToken(token)) return <Aviso titulo="Link no válido" texto="Revisá que el link esté completo, o pedile uno nuevo a la empresa." />;
   if (!hayServicio()) return <Aviso titulo="Todavía no está listo" texto="El servicio se está configurando. Probá de nuevo en un rato." />;
-  const { data, error } = await supabaseAdmin().rpc('portal_cliente', { p_token: token });
+  const db = supabaseAdmin();
+  const { data, error } = await db.rpc('portal_cliente', { p_token: token });
   if (error) return <Aviso titulo="No pudimos cargar tus equipos" texto="Probá de nuevo en un rato." />;
   if (!data) return <Aviso titulo="Este link ya no está activo" texto="Pedile a la empresa que te mande el link nuevo." />;
-  return <PortalVista token={token} datos={data} />;
+  return <PortalVista token={token} datos={await completarPortal(db, token, data)} />;
 }
