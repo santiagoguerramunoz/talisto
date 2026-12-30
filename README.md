@@ -276,6 +276,16 @@ Correr `supabase/37_preventivo_informe.sql` (después del 36; se puede correr m�
 - **Más adelante**: el link del cliente ya tiene lugar para invitarlo a pedir otros servicios en la app (`MOSTRAR_OTROS_SERVICIOS` en `lib/portal.js`, hoy apagado).
 - **Pruebas**: `supabase/pruebas/38_equipos_pruebas.sql` (7 grupos: tipos y códigos, programación con equipos, planilla por equipo y cierre, historial e informe, link del cliente y QR, aislamiento, borrar). No guarda nada.
 
+### Informe automático al cerrar el ticket (SQL 43)
+
+**Orden:** primero publicar el código y después correr `supabase/43_informe_automatico.sql`. Arranca apagado: cada empresa lo prende en Mant. programados → *Informes* (cuenta principal o permiso *Equipo*). Pruebas: `supabase/pruebas/43_informe_automatico_pruebas.sql`.
+
+- Al finalizar un mantenimiento con planilla, el servidor arma el PDF y lo manda al **cliente** y a la **empresa** (cuenta principal, los roles elegidos y otros mails). El operario no manda nada.
+- **Mail**: con el de TaOK! (Resend, desde `informes@ordenes.taok.uy`, a nombre de la empresa y con las respuestas a su mail; se cambia con `CORREO_INFORMES`) o con la casilla de la empresa (SMTP: Gmail con contraseña de aplicación, Zoho o la del dominio). Outlook y Hotmail no permiten SMTP con contraseña.
+- **WhatsApp**: con el número propio de la empresa en YCloud y una plantilla de Utilidad aprobada con encabezado de documento. Es aparte del WhatsApp de TaOK! y de su interruptor.
+- **Cola** (`informe_envios`): `pg_cron` llama cada minuto a `/api/informes/enviar` si hay algo pendiente. Si falla, reintenta (2 min, 10 min, 1 h, 6 h) y después avisa. En la planilla del ticket cerrado, coordinación ve a quién le llegó y puede **Reenviar**. Reabrir y cerrar no lo manda dos veces.
+- Las contraseñas se guardan cifradas con una llave que sale de `SUPABASE_SERVICE_ROLE_KEY`: si se cambia esa clave, cada empresa las tiene que volver a cargar.
+
 ### "Mantenimiento programado" (SQL 39)
 
 Lo que antes se llamaba *mantenimiento preventivo* pasa a llamarse **Mantenimiento programado**. Correr `supabase/39_mantenimiento_programado.sql` (después del 38; se puede correr más de una vez): cambia el nombre por defecto de las programaciones, pasa al nombre nuevo las programaciones y los tickets que tenían el nombre de antes (los que tienen un título propio no se tocan) y actualiza avisos y mensajes. En el código, las tablas, funciones y la ruta `/panel/preventivos` conservan el nombre "preventivo".

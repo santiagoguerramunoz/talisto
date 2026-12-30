@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
 import Modal from './Modal';
+import { EnviosDelTicket } from './EnvioInformes';
 import ArchivoListo from './ArchivoListo';
 import FirmaCliente from './FirmaCliente';
 import { BotonFoto, MiniFotos, VisorFoto } from './FotosPreventivo';
@@ -758,6 +759,7 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
               </>
             )}
 
+            {datos.estado === 'realizado' && datos.puede_editar && <EnviosDelTicket turnoId={turnoId} />}
             {datos.actualizado_en && (
               <p className="text-xs text-tinta-500">
                 Última carga: {datos.actualizado_por || 'alguien del equipo'} · {new Date(datos.actualizado_en).toLocaleString('es-UY', { dateStyle: 'short', timeStyle: 'short' })}

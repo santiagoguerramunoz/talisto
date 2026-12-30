@@ -9,6 +9,7 @@ import FormPreventivo from '@/components/FormPreventivo';
 import PlanillaTrabajo, { AvancePlanilla } from '@/components/PlanillaTrabajo';
 import ArchivoListo from '@/components/ArchivoListo';
 import ExcelMantenimientos from '@/components/ExcelMantenimientos';
+import EnvioInformes from '@/components/EnvioInformes';
 import EquiposEmpresa from '@/components/EquiposEmpresa';
 import { usePanel } from '@/components/PanelContext';
 import { supabase } from '@/lib/supabase';
@@ -24,6 +25,7 @@ const PESTANAS = [
   ['resultados', 'Resultados', 'documento'],
   ['equipos', 'Equipos', 'herramienta'],
   ['planillas', 'Planillas', 'editar'],
+  ['informes', 'Informes', 'mail'],
 ];
 const ESTADO_TICKET = {
   realizado: ['Hecho', 'bg-menta-500/15 text-menta-300'],
@@ -39,6 +41,7 @@ export default function Preventivos() {
   const cuenta = profesional.id;
   const esDueno = yo?.id === cuenta;
   const coordina = esDueno || ['agenda', 'tickets_asignar'].some((p) => (permisos || []).includes(p));
+  const configuraInforme = esDueno || (permisos || []).includes('equipo');
   const business = esBusiness(panel.plan?.plan);
 
   const [pestana, setPestana] = useState('programados');
@@ -127,15 +130,15 @@ export default function Preventivos() {
         </div>
       </div>
       {business && coordina && (
-        <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-navy-900 p-1 text-sm font-bold" role="tablist">
-          {PESTANAS.map(([v, t, ic]) => (
+        <div className="[scrollbar-width:none] mt-3 flex gap-1 overflow-x-auto rounded-xl bg-navy-900 p-1 text-sm font-bold" role="tablist">
+          {PESTANAS.filter(([v]) => v !== 'informes' || configuraInforme).map(([v, t, ic]) => (
             <button
               key={v}
               type="button"
               role="tab"
               aria-selected={pestana === v}
               onClick={() => setPestana(v)}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 ${pestana === v ? 'bg-navy-700 text-tinta-100' : 'text-tinta-400'}`}
+              className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 ${pestana === v ? 'bg-navy-700 text-tinta-100' : 'text-tinta-400'}`}
             >
               <Icon name={ic} className="hidden h-4 w-4 sm:block" /> {t}
             </button>
@@ -292,6 +295,7 @@ export default function Preventivos() {
         )}
 
         {/* ---------------- Equipos (SQL 38) ---------------- */}
+        {pestana === 'informes' && configuraInforme && <EnvioInformes cuenta={cuenta} />}
         {pestana === 'equipos' && <EquiposEmpresa cuenta={cuenta} esDueno={esDueno} planillas={planillas.lista} />}
 
         {/* ---------------- Planillas ---------------- */}

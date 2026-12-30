@@ -11,10 +11,12 @@
     "@supabase/supabase-js": "^2.45.0",
     "leaflet": "^1.9.4",
     "next": "^16.4.3",
+    "nodemailer": "^11.4.1",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react-dom": "^19.2.3",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",

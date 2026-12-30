@@ -182,6 +182,7 @@ export default function MisTickets({ onVerAgenda }) {
   const [avisos, setAvisos] = useState(null);
   // pantallas encima: detalle · cierre · materiales · cotizar (una a la vez)
   const [abierto, setAbierto] = useState(null);
+  const [informeSolo, setInformeSolo] = useState(false); // el informe le llega solo al cliente (SQL 43)
   const [recargaCot, setRecargaCot] = useState(0);
   const [buscado, setBuscado] = useState('');
   const pedido = useRef(0);
@@ -191,6 +192,9 @@ export default function MisTickets({ onVerAgenda }) {
   const cargarAvisos = useCallback(async () => {
     const { data, error } = await supabase.rpc('stock_avisos', { p_cuenta: cuenta });
     if (!error) setAvisos(data);
+  }, [cuenta]);
+  useEffect(() => {
+    supabase.rpc('informe_automatico', { p_cuenta: cuenta }).then(({ data }) => setInformeSolo(data === true));
   }, [cuenta]);
   const usaStock = !!avisos?.usa_stock;
 
@@ -478,10 +482,14 @@ export default function MisTickets({ onVerAgenda }) {
           onCerrar={() => setAbierto(null)}
           onListo={(resultado) => {
             // Mantenimiento programado cerrado (SQL 37): queda listo el informe para mandarle al cliente
-            setAbierto(resultado === 'finalizado' && it.planilla && it.planilla.firma !== null && it.planilla.firma !== undefined ? { que: 'informe', item: it } : null);
+            // (si la empresa lo manda sola, el operario no tiene que hacer nada)
+            const solo = informeSolo && resultado === 'finalizado' && !!it.planilla;
+            setAbierto(!solo && resultado === 'finalizado' && it.planilla && it.planilla.firma !== null && it.planilla.firma !== undefined ? { que: 'informe', item: it } : null);
             setListo(
               resultado === 'finalizado'
-                ? 'Trabajo cerrado. Coordinación ya tiene el aviso.'
+                ? solo
+                  ? 'Trabajo cerrado. El informe lo manda la empresa automáticamente: no tenés que hacer nada.'
+                  : 'Trabajo cerrado. Coordinación ya tiene el aviso.'
                 : resultado === 'cancelado'
                   ? 'Quedó como cancelado, con el detalle para coordinación.'
                   : resultado === 'suspendido'
