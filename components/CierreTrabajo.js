@@ -10,6 +10,7 @@ import { usePanel } from './PanelContext';
 import { supabase } from '@/lib/supabase';
 import { avisar } from '@/lib/avisos';
 import { textoRecordatorio } from '@/lib/trabajos';
+import { puedeContactar } from '@/lib/empresa';
 import { linkWhatsapp, mensajeError } from '@/lib/util';
 import { ubicacionActual } from '@/lib/equipo';
 import { faltaFirma } from '@/lib/preventivos';
@@ -89,7 +90,9 @@ const diaTexto = (iso) => {
  *   Multi día (sigue otro día: se elige en la semana)
  */
 export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar', onCerrar, onListo, onMateriales, onPlanilla, onFirmado }) {
-  const { empresa } = usePanel();
+  const panel = usePanel();
+  const { empresa } = panel;
+  const contacto = puedeContactar(panel);
   const [opcion, setOpcion] = useState('finalizar');
   const [cancelado, setCancelado] = useState(false);
   const [texto, setTexto] = useState('');
@@ -247,7 +250,7 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
             </a>
           ) : (
             <p className="rounded-xl bg-navy-850 p-3 text-sm text-tinta-400">
-              No hay teléfono del cliente cargado: coordinación le puede avisar desde la pantalla de Equipo.
+              {contacto ? 'No hay teléfono del cliente cargado: coordinación le puede avisar desde la pantalla de Equipo.' : 'Coordinación le avisa al cliente.'}
             </p>
           )}
         </div>
@@ -439,7 +442,7 @@ export default function CierreTrabajo({ item, cuenta, opcionInicial = 'finalizar
               <label className="etiqueta" htmlFor="ct-av">¿Qué avanzaste hoy? (opcional)</label>
               <textarea id="ct-av" rows={2} className="campo" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={2000} placeholder="Ej. Quedó cableado el primer piso; falta el tablero." />
             </div>
-            <p className="text-xs text-tinta-400">El tiempo trabajado se va sumando y hoy queda registrado en la agenda como multi día.{sinFecha ? '' : ' Después te ofrecemos avisarle al cliente por WhatsApp.'}</p>
+            <p className="text-xs text-tinta-400">El tiempo trabajado se va sumando y hoy queda registrado en la agenda como multi día.{sinFecha || !contacto ? '' : ' Después te ofrecemos avisarle al cliente por WhatsApp.'}</p>
           </div>
         )}
 

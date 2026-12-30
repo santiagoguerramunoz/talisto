@@ -286,6 +286,10 @@ Correr `supabase/37_preventivo_informe.sql` (después del 36; se puede correr m�
 - **Cola** (`informe_envios`): `pg_cron` llama cada minuto a `/api/informes/enviar` si hay algo pendiente. Si falla, reintenta (2 min, 10 min, 1 h, 6 h) y después avisa. En la planilla del ticket cerrado, coordinación ve a quién le llegó y puede **Reenviar**. Reabrir y cerrar no lo manda dos veces.
 - Las contraseñas se guardan cifradas con una llave que sale de `SUPABASE_SERVICE_ROLE_KEY`: si se cambia esa clave, cada empresa las tiene que volver a cargar.
 
+### Contacto de los clientes (SQL 44)
+
+Correr `supabase/44_contacto_clientes.sql` (después del 43). Producción, y cualquier rol que solo tiene *Trabajar en tickets*, no recibe el teléfono ni el mail de los clientes (lo controla la base) y no ve *Llamar*, *Avisar* ni el informe para mandar. Los ven la cuenta principal, Encargado, Administración, Gerencia y Ventas. Pruebas: `supabase/pruebas/44_contacto_clientes_pruebas.sql`.
+
 ### "Mantenimiento programado" (SQL 39)
 
 Lo que antes se llamaba *mantenimiento preventivo* pasa a llamarse **Mantenimiento programado**. Correr `supabase/39_mantenimiento_programado.sql` (después del 38; se puede correr más de una vez): cambia el nombre por defecto de las programaciones, pasa al nombre nuevo las programaciones y los tickets que tenían el nombre de antes (los que tienen un título propio no se tocan) y actualiza avisos y mensajes. En el código, las tablas, funciones y la ruta `/panel/preventivos` conservan el nombre "preventivo".

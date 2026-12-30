@@ -11,6 +11,8 @@ import { supabase } from '@/lib/supabase';
 import { avisar } from '@/lib/avisos';
 import { mensajeError } from '@/lib/util';
 import { hhmm } from '@/lib/equipo';
+import { puedeContactar } from '@/lib/empresa';
+import { usePanel } from './PanelContext';
 import { AVISO_SQL_36, UNIDADES, alerta, faltaSql36, numeroTexto, resumir, respondido, textoFechaCorta, textoRango } from '@/lib/preventivos';
 import { armarInformePreventivo, quitarFotoPreventivo, subirFotoPreventivo, textoCantidad, urlsFirmadas } from '@/lib/informePreventivo';
 import { cargarEquipos } from '@/lib/equipos';
@@ -339,6 +341,7 @@ function ElegirEquipos({ abierto, cuenta, clienteId, actuales = [], onCerrar, on
  * onGuardado(resumen) · onFirmado({ firmado, sin_firma, firma_ruta })
  */
 export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onGuardado, onFirmado }) {
+  const contacto = puedeContactar(usePanel()); // Producción no le manda el informe al cliente
   const [datos, setDatos] = useState(null);
   const [respuestas, setRespuestas] = useState({});
   const [eq, setEq] = useState({}); // { [id del registro del equipo]: { respuestas, observaciones } }
@@ -540,7 +543,7 @@ export default function PlanillaTrabajo({ turnoId, abierto = true, onCerrar, onG
                   </p>
                   {datos.direccion && <p className="mt-0.5 text-xs text-tinta-400">{datos.direccion}</p>}
                 </div>
-                {conInforme && (
+                {conInforme && contacto && (
                   <button type="button" className="btn btn-sec shrink-0 px-3 py-1.5 text-xs font-bold" onClick={() => setInforme(true)} disabled={cambios} title={cambios ? 'Guardá la planilla primero' : 'Informe PDF para el cliente'}>
                     <Icon name="documento" className="h-4 w-4" /> Informe
                   </button>

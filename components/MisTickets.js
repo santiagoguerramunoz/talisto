@@ -16,6 +16,7 @@ import { Reloj } from './ControlTiempo';
 import { usePanel } from './PanelContext';
 import { supabase } from '@/lib/supabase';
 import { avisar } from '@/lib/avisos';
+import { puedeContactar } from '@/lib/empresa';
 import { desdeISO, esMismoDia, fechaISO, fechaLarga, inicioDia, sumarDias } from '@/lib/fechas';
 import { ESTADOS_TRABAJO } from '@/lib/trabajos';
 import { sesionAbierta } from '@/lib/tiempos';
@@ -170,7 +171,9 @@ const FILTROS = [
 
 export default function MisTickets({ onVerAgenda }) {
   const marcaApp = useMarca();
-  const { profesional, empresa } = usePanel();
+  const panel = usePanel();
+  const { profesional, empresa } = panel;
+  const contacto = puedeContactar(panel);
   const cuenta = profesional.id;
   const [fecha, setFecha] = useState(() => inicioDia(new Date()));
   const [datos, setDatos] = useState({ cargando: true, lista: [], error: '' });
@@ -213,9 +216,13 @@ export default function MisTickets({ onVerAgenda }) {
     // planillas de mantenimiento programado (SQL 36) de los trabajos de la agenda
     const planillas = await planillasDeTurnos((data?.turnos || []).map((t) => t.id));
     if (n !== pedido.current) return;
-    const lista = armarLista(data, fechaIso).map((i) => (i.rpc === 'turno' && planillas[i.id] ? { ...i, planilla: planillas[i.id] } : i));
+    const lista = armarLista(data, fechaIso).map((i) => ({
+      ...i,
+      ...(i.rpc === 'turno' && planillas[i.id] ? { planilla: planillas[i.id] } : {}),
+      ...(contacto ? {} : { telefono: null }), // Producción no contacta a los clientes (SQL 44)
+    }));
     setDatos({ cargando: false, lista, error: '' });
-  }, [cuenta, fechaIso]);
+  }, [cuenta, fechaIso, contacto]);
 
   useEffect(() => {
     setDatos((d) => ({ ...d, cargando: true }));
@@ -484,7 +491,7 @@ export default function MisTickets({ onVerAgenda }) {
             // Mantenimiento programado cerrado (SQL 37): queda listo el informe para mandarle al cliente
             // (si la empresa lo manda sola, el operario no tiene que hacer nada)
             const solo = informeSolo && resultado === 'finalizado' && !!it.planilla;
-            setAbierto(!solo && resultado === 'finalizado' && it.planilla && it.planilla.firma !== null && it.planilla.firma !== undefined ? { que: 'informe', item: it } : null);
+            setAbierto(contacto && !solo && resultado === 'finalizado' && it.planilla && it.planilla.firma !== null && it.planilla.firma !== undefined ? { que: 'informe', item: it } : null);
             setListo(
               resultado === 'finalizado'
                 ? solo

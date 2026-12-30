@@ -64,6 +64,9 @@ insert into q values ('ok', pg_temp.conf('{}')), ('malmail', pg_temp.conf('{"ema
   ('nadie', pg_temp.conf('{"al_cliente":false,"a_la_empresa":false}'));
 create function pg_temp.q(x text) returns text language sql as $$ select v from q where k = x $$;
 
+-- la cola de verdad no participa de la prueba (al final se deshace)
+delete from public.informe_envios;
+
 -- 1. Quién la configura y qué no se acepta
 select pg_temp.como('43000000-0000-0000-0000-0000000000b3');
 select pg_temp.falla(pg_temp.q('ok'), 'cuenta principal');
@@ -94,7 +97,7 @@ begin
 end $$;
 select pg_temp.ticket('43000000-0000-0000-0000-000000000001', '43000000-0000-0000-0000-0000000000c1', 1);
 update public.turnos set estado = 'realizado' where id = '43000000-0000-0000-0000-000000000001';
-select pg_temp.ok((select count(*) = 0 from public.informe_envios), '2 apagado no anota');
+select pg_temp.ok((select count(*) = 0 from public.informe_envios where cuenta_id = '43000000-0000-0000-0000-0000000000a1'), '2 apagado no anota');
 
 -- 3. Prendido: cliente + dueña + gerencia + administración + extra. El operario no, y la cuenta con usuario tampoco
 select pg_temp.como('43000000-0000-0000-0000-0000000000a1');
