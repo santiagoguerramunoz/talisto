@@ -22,6 +22,7 @@ export default function AdminWhatsapp() {
   const [listo, setListo] = useState(false);
   const [ver, setVer] = useState('probar');
   const [estado, setEstado] = useState(null);
+  const [pausa, setPausa] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -30,6 +31,7 @@ export default function AdminWhatsapp() {
       const { data: p } = await supabase.from('perfiles').select('es_admin, rol').eq('id', data.session.user.id).maybeSingle();
       if (!p?.es_admin) return router.replace(p?.rol === 'profesional' ? '/panel' : '/inicio');
       setListo(true);
+      supabase.from('configuracion').select('whatsapp_activo').eq('id', 1).maybeSingle().then(({ data: c }) => setPausa(c?.whatsapp_activo === false));
       fetch('/api/whatsapp').then((r) => r.json()).then(setEstado).catch(() => setEstado({ configurado: false }));
     })();
   }, [router]);
@@ -46,6 +48,11 @@ export default function AdminWhatsapp() {
         <span className={`h-2 w-2 rounded-full ${estado?.configurado ? 'bg-menta-400' : 'bg-amber-300'}`} />
         {estado === null ? 'Revisando…' : estado.configurado ? 'Conectado a WhatsApp' : 'Falta conectar WhatsApp (claves en Vercel)'}
       </p>
+      {pausa && (
+        <p className="mt-3 rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">
+          <b>WhatsApp en pausa.</b> La app no manda ni contesta mensajes, y el número no se muestra en ningún lado. Para volver a activarlo: Configuración → <b>WhatsApp activo</b> → Guardar.
+        </p>
+      )}
       <nav className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
         {PESTANAS.map(([v, t]) => (
           <button key={v} type="button" onClick={() => setVer(v)} className={`chip shrink-0 ${ver === v ? 'chip-activo' : ''}`}>{t}</button>
@@ -55,7 +62,7 @@ export default function AdminWhatsapp() {
         {ver === 'probar' && <Probar />}
         {ver === 'preguntas' && <Preguntas />}
         {ver === 'charlas' && <Charlas />}
-        {ver === 'config' && <Config configurado={estado?.configurado} proveedor={estado?.proveedor} />}
+        {ver === 'config' && <Config configurado={estado?.configurado} proveedor={estado?.proveedor} onPausa={setPausa} />}
       </div>
     </main>
   );
@@ -334,7 +341,7 @@ function Charla({ c, onCambio }) {
 }
 
 // ---------------------------------------------------------------- configuración
-function Config({ configurado, proveedor }) {
+function Config({ configurado, proveedor, onPausa }) {
   const marcaApp = useMarca();
   const [f, setF] = useState(null);
   const [ok, setOk] = useState('');
@@ -362,7 +369,8 @@ function Config({ configurado, proveedor }) {
     }).eq('id', 1);
     setOcupado(false);
     if (err) return setError(mensajeError(err));
-    setOk('Guardado.');
+    onPausa?.(!f.whatsapp_activo);
+    setOk(f.whatsapp_activo ? 'Guardado. WhatsApp está activo.' : 'Guardado. WhatsApp está en pausa.');
   }
 
   if (error && !f) return <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{error}</p>;
@@ -372,7 +380,10 @@ function Config({ configurado, proveedor }) {
       <section className="tarjeta space-y-3 p-4">
         <h2 className="font-bold">El bot</h2>
         <label className="flex items-center justify-between gap-3 text-sm">
-          <span>Tomar pedidos por WhatsApp</span>
+          <span>
+            <b className="block">WhatsApp activo</b>
+            <span className="text-xs text-tinta-400">Apagado, la app no manda ni contesta mensajes y no muestra el número.</span>
+          </span>
           <input type="checkbox" className="h-5 w-5" checked={!!f.whatsapp_activo} onChange={(e) => setF({ ...f, whatsapp_activo: e.target.checked })} />
         </label>
         <label className="block">

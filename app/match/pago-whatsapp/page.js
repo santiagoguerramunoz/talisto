@@ -12,7 +12,7 @@ function Contenido() {
   const [numero, setNumero] = useState('');
   useEffect(() => {
     cargarConfig()
-      .then(({ data }) => setNumero(String(data?.whatsapp_numero || '').replace(/\D/g, '')));
+      .then(({ data }) => setNumero(data?.whatsapp_activo ? String(data.whatsapp_numero || '').replace(/\D/g, '') : ''));
   }, []);
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col items-center justify-center gap-5 px-6 text-center">
@@ -21,12 +21,12 @@ function Contenido() {
       <h1 className="text-2xl font-extrabold">{ok ? '¡Pago recibido!' : estado === 'pendiente' ? 'Pago en proceso' : 'No se completó el pago'}</h1>
       <p className="text-tinta-300">
         {ok
-          ? 'Tu visita quedó confirmada. Te escribimos por WhatsApp con los datos del técnico.'
+          ? `Tu visita quedó confirmada.${numero ? ' Te escribimos por WhatsApp con los datos del técnico.' : ' El técnico ya tiene tus datos.'}`
           : estado === 'pendiente'
-            ? 'Mercado Pago está procesando el pago. Te avisamos por WhatsApp cuando se confirme.'
-            : 'No se te cobró nada. Volvé a WhatsApp y escribinos para intentar de nuevo.'}
+            ? `Mercado Pago está procesando el pago.${numero ? ' Te avisamos por WhatsApp cuando se confirme.' : ''}`
+            : `No se te cobró nada. ${numero ? 'Volvé a WhatsApp y escribinos para intentar de nuevo.' : 'Podés intentar de nuevo desde el mismo link de pago.'}`}
       </p>
-      <a href={`https://wa.me/${numero}`} className="btn btn-menta px-6 py-3">Volver a WhatsApp</a>
+      {numero && <a href={`https://wa.me/${numero}`} className="btn btn-menta px-6 py-3">Volver a WhatsApp</a>}
     </main>
   );
 }

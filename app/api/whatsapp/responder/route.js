@@ -1,6 +1,7 @@
 // Admin: responder a mano una conversación de WhatsApp (o devolvérsela al bot).
 import { clienteUsuario, supabaseAdmin } from '@/lib/servidor';
 import { enviar, enviarPlantilla, whatsappConfigurado } from '@/lib/whatsapp';
+import { whatsappEnPausa } from '@/lib/whatsappServidor';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,7 @@ export async function POST(request) {
   const t = String(texto || '').trim().slice(0, 4000);
   if (!t) return Response.json({ error: 'Escribí el mensaje.' }, { status: 400 });
   if (!whatsappConfigurado()) return Response.json({ error: 'WhatsApp todavía no está configurado en Vercel.' }, { status: 503 });
+  if (await whatsappEnPausa(admin)) return Response.json({ error: 'WhatsApp está en pausa. Activalo en Configuración para poder responder.' }, { status: 409 });
   try {
     const dentro24 = conv.ultimo_entrante && Date.now() - new Date(conv.ultimo_entrante).getTime() < 23.5 * 3600e3;
     const r = dentro24 ? await enviar(conv.telefono, { texto: t }) : await enviarPlantilla(conv.telefono, t);
